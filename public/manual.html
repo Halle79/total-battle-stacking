@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Total Battle · Stacking</title>
+    <link rel="stylesheet" href="base.css" />
+  </head>
+  <body>
+    <header>
+      <svg
+        width="32"
+        height="36"
+        viewBox="0 0 32 36"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <path d="M2 4L16 2L30 4V17Q29 27 16 34Q3 27 2 17Z" />
+        <path d="M8 11L16 7L24 11M8 17L16 13L24 17M8 23L16 19L24 23" /></svg
+      >TOTAL BATTLE
+    </header>
+    <a style="color: #ecc78c" href="index.html">← Guardsmen</a>
+    <h1>Stackingkalkylator</h1>
+    <p>
+      Ange Strength per soldat. Varje nivå får minst samma totala styrka som
+      första raden.
+    </p>
+    <section>
+      <nav>
+        <label
+          >Truppslag<select id="kind">
+            <option>Bågskyttar</option>
+            <option>Spjutmän</option>
+            <option>Ryttare</option>
+            <option>Flygande</option>
+            <option>Övriga</option>
+          </select></label
+        ><label>Högsta nivå<select id="tier"></select></label
+        ><label>Antal på nivån<input id="qty" inputmode="numeric" /></label>
+      </nav>
+      <div class="row head">
+        <div>Nivå</div>
+        <div>Strength/st</div>
+        <div>Antal</div>
+        <div>Styrka totalt</div>
+      </div>
+      <div id="rows"></div>
+      <footer>
+        <button id="add">＋ Lägg till nivå</button
+        ><button id="clearBtn">Återställ grundstyrka</button>
+      </footer>
+      <aside>
+        <strong>Totalt antal soldater</strong><output id="sum"></output>
+      </aside>
+    </section>
+    <details>
+      <summary>Hur räknas antalet ut?</summary>
+      <p>
+        Första radens antal × Strength per soldat delat med den andra nivåns
+        Strength. Antalet avrundas uppåt till hela soldater. Med 100 soldater på
+        styrka 300 behövs 150 på styrka 200.
+      </p>
+      <p>
+        Ange styrkan inklusive eventuella bonusar som ett tal, inte en
+        procentsats. Tomma rader hoppas över. Health och Leadership ingår inte.
+        Värden sparas per truppslag i den här webbläsaren om lokal lagring är
+        tillåten.
+      </p>
+      <p>
+        Grundstyrka enligt
+        <a
+          style="color: #ecc78c"
+          href="https://www.tb-wiki.com/category.php?c=guardsmen"
+          >TB Wiki</a
+        >
+        (december 2026). Kontrollera mot spelet vid uppdateringar. G10 saknar
+        förval.
+      </p>
+    </details>
+    <script src="guardsmen.js"></script>
+    <script src="manual.js"></script>
+  </body>
+</html>

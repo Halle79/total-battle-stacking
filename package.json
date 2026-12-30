@@ -1,0 +1,11 @@
+{
+  "name": "total-battle-stacking",
+  "version": "11.1.0",
+  "private": true,
+  "description": "Stackingkalkylator med lokal bildavläsning",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.cjs && node http-test.cjs"
+  }
+}

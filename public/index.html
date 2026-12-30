@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Total Battle · Stacking</title>
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="views.css" />
+  </head>
+  <body>
+    <header>
+      <svg
+        width="32"
+        height="36"
+        viewBox="0 0 32 36"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <path d="M2 4L16 2L30 4V17Q29 27 16 34Q3 27 2 17Z" />
+        <path d="M8 11L16 7L24 11M8 17L16 13L24 17M8 23L16 19L24 23" /></svg
+      >TOTAL BATTLE
+    </header>
+
+    <nav id="tools"></nav>
+    <nav id="tabs"></nav>
+    <h1 id="title"></h1>
+    <div id="extra"></div>
+    <div id="classic">
+      <div class="controls">
+        <label
+          ><span id="resource"></span
+          ><input id="cap" inputmode="numeric" placeholder="Ange max" /></label
+        ><label>Räkna i<select id="mode"></select></label>
+      </div>
+      <p style="margin: 12px 0">
+        Fyll i hur många du har på varje nivå. Tomt lagerfält betyder
+        obegränsat. Ange 0 om du saknar truppen, eller avmarkera raden för att
+        hoppa över den.
+      </p>
+      <div id="choices"></div>
+      <aside id="report" aria-live="polite"></aside>
+      <div id="cards"></div>
+      <details>
+        <summary>Så räknas marschen</summary>
+        <p>
+          Kapaciteten delas lika mellan valda truppslag på fliken. Inom varje
+          truppslag försöker kalkylatorn ge alla markerade rader samma totala
+          Strength. Mercs räknas tillsammans. Lägsta tillgängliga antal ×
+          Strength sätter taket. Antalet avrundas till hela enheter inom taket.
+          Det kan bli platser kvar, särskilt vid begränsat lager. Avmarkera en
+          begränsande rad för att räkna utan den.
+        </p>
+        <p>
+          I läget Soldater kostar alla en plats. I resursläget används kostnaden
+          under namnet. Flikarna sparas separat i webbläsaren. Saldon dras
+          aldrig av automatiskt.
+        </p>
+        <p>
+          Grundvärden från
+          <a href="https://www.tb-wiki.com/page.php?p=Troops">TB Wiki</a>,
+          december 2026. Kontrollera mot spelet. Ändra Strength vid behov.
+          Health och fiendebonusar ingår inte.
+        </p>
+      </details>
+      <p><a href="manual.html">Manuell kalkylator för Guardsmen →</a></p>
+    </div>
+    <script src="guardsmen.js"></script>
+    <script src="troops.js"></script>
+    <script src="calc.js"></script>
+    <script src="formation.js"></script>
+    <script src="state.js"></script>
+    <script src="controls.js"></script>
+    <script src="classic.js"></script>
+    <script src="ocr/tesseract.min.js"></script>
+    <script src="scan.js"></script>
+    <script src="best.js"></script>
+    <script src="import.js"></script>
+    <script src="inventory.js"></script>
+    <script src="planner.js"></script>
+    <script src="quick.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>

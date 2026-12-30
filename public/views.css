@@ -1,0 +1,295 @@
+/* Flikar, truppkort och lager */
+
+header a {
+  margin-left: auto;
+  letter-spacing: 0;
+}
+a {
+  color: #ecc78c;
+  font-size: 13px;
+}
+h1 {
+  font-size: 38px;
+}
+h2 {
+  font: 23px Georgia;
+  margin: 0;
+}
+nav {
+  background: none;
+  padding: 0;
+  gap: 6px;
+  margin: 22px 0;
+}
+nav button {
+  flex: 1;
+  padding: 12px 4px;
+}
+button.on,
+.pick:has(:checked) {
+  background: #362c20;
+  border-color: #dfa858;
+  color: #ffdca5;
+}
+.controls,
+.bar,
+.options {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.controls label {
+  min-width: 120px;
+}
+.options {
+  gap: 7px;
+  margin: 9px 0 15px;
+}
+.pick {
+  flex: none;
+  padding: 8px 11px;
+  background: #1b2228;
+  border: 1px solid #3c4850;
+  border-radius: 8px;
+  cursor: pointer;
+}
+input[type='checkbox'] {
+  width: auto;
+  margin: 0 6px 0 0;
+  accent-color: #e8bc78;
+}
+aside {
+  border-radius: 10px;
+  margin: 18px 0;
+  display: block;
+  padding: 15px;
+}
+aside div,
+.bar {
+  display: flex;
+  justify-content: space-between;
+}
+aside div {
+  margin: 4px 0;
+  gap: 8px;
+}
+section {
+  margin: 16px 0;
+}
+.bar {
+  padding: 14px;
+}
+.bar select {
+  width: auto;
+}
+.bar button {
+  font-size: 13px;
+  padding: 8px;
+}
+.row {
+  grid-template-columns: 1.55fr 1fr 1fr 0.85fr;
+  gap: 9px;
+  padding: 10px 14px;
+  align-items: center;
+}
+.row label {
+  overflow-wrap: anywhere;
+  color: white;
+}
+.row input {
+  padding: 9px 5px;
+  text-align: right;
+}
+.row b {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.row small {
+  display: block;
+  color: #a6bbc4;
+  font-size: 12px;
+}
+.row.head {
+  font-size: 12px;
+  text-align: right;
+}
+.row.head span:nth-child(2) {
+  text-align: right;
+}
+.bound {
+  background: #393024;
+}
+.bound small {
+  color: #ffce86;
+}
+.muted {
+  opacity: 0.63;
+}
+footer {
+  font-size: 14px;
+  padding: 13px;
+  color: #c5d2d7;
+}
+details {
+  margin-top: 24px;
+}
+@media (max-width: 550px) {
+  .row {
+    padding: 9px 6px;
+    gap: 5px;
+    grid-template-columns: 1.38fr 1fr 0.96fr 0.86fr;
+  }
+  .row b {
+    font-size: 15px;
+  }
+  .row label {
+    font-size: 13px;
+  }
+  .row small {
+    font-size: 11px;
+  }
+  nav button {
+    font-size: 14px;
+  }
+  header {
+    font-size: 11px;
+  }
+  .bar {
+    padding: 10px;
+  }
+  h2 {
+    font-size: 19px;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+.line {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr 1fr;
+  gap: 10px;
+  padding: 10px 14px;
+  align-items: center;
+  border-top: 1px solid #38424a;
+}
+.line b {
+  color: #ffd590;
+  font-size: 19px;
+}
+.line small {
+  display: block;
+}
+.line > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.line input {
+  padding: 9px 5px;
+}
+#tools {
+  margin-bottom: 0;
+}
+#tabs {
+  margin: 8px 0;
+}
+#tabs button {
+  border: none;
+  font-size: 14px;
+}
+#tools button {
+  font-size: 15px;
+}
+.hint {
+  margin: 12px 0;
+}
+.form {
+  padding: 14px;
+}
+.form label {
+  min-width: 90px;
+}
+#extra button {
+  width: auto;
+}
+#extra select {
+  max-width: 100%;
+}
+#extra aside {
+  line-height: 1.6;
+}
+@media (max-width: 550px) {
+  .line {
+    font-size: 13px;
+    padding: 10px 7px;
+  }
+  .line b {
+    font-size: 16px;
+  }
+  .line small {
+    font-size: 11px;
+  }
+  #tools button {
+    font-size: 13px;
+  }
+}
+/* Snabbval. Sista kolumnen är antalet som ska matas in i spelet. */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 12px 14px;
+  text-align: right;
+  border-top: 1px solid #394249;
+  overflow-wrap: anywhere;
+}
+th {
+  color: #b4bfc4;
+  font-size: 13px;
+  font-weight: 500;
+}
+td:last-child {
+  color: #ffd590;
+  font-weight: bold;
+  font-size: 18px;
+}
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+#tools {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+#quickSummary strong {
+  font: 26px Georgia;
+}
+@media (max-width: 540px) {
+  #tools {
+    grid-template-columns: 1fr 1fr;
+  }
+  td,
+  th {
+    padding: 10px 6px;
+  }
+  td {
+    font-size: 14px;
+  }
+  td:last-child {
+    font-size: 16px;
+  }
+  .controls label {
+    min-width: 94px;
+  }
+}
+
+/* Importen visar den avlästa raden intill de redigerbara värdena. */
+.importer { padding: 16px; }
+.review { border-top: 1px solid #48505a; padding: 12px 0; }
+.review canvas { display: block; width: 100%; max-width: 600px; margin: 8px 0; border-radius: 6px; }
+.review select { margin-bottom: 10px; }
+.importer input::file-selector-button { background: #e8bc78; padding: 10px; border: 0; border-radius: 6px; }

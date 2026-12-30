@@ -1,0 +1,184 @@
+/* Gemensamma regler för båda sidorna */
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: auto;
+  background: #101519;
+  color: #f6f2e9;
+  font: 16px system-ui;
+  max-width: 820px;
+  padding: 6vh 16px;
+}
+header {
+  color: #e8bc78;
+  font: bold 13px system-ui;
+  letter-spacing: 3px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+h1 {
+  font: normal clamp(36px, 6vw, 54px) Georgia;
+  margin: 22px 0 8px;
+}
+p,
+label,
+small,
+summary,
+.head {
+  color: #b4bfc4;
+  font-size: 14px;
+  line-height: 1.55;
+}
+p {
+  margin: 0 0 26px;
+}
+section {
+  background: #1b2228;
+  border: 1px solid #364047;
+  border-radius: 16px;
+  overflow: hidden;
+}
+nav,
+footer,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px;
+}
+nav {
+  background: #222b32;
+}
+label {
+  flex: 1;
+  min-width: 0;
+}
+input,
+select,
+button {
+  background: #11181d;
+  border: 1px solid #44515a;
+  color: inherit;
+  border-radius: 8px;
+  font: inherit;
+  padding: 12px;
+  width: 100%;
+  min-width: 0;
+}
+label > * {
+  margin-top: 7px;
+  color: white;
+  font-size: 17px;
+}
+button,
+select,
+summary {
+  cursor: pointer;
+}
+button {
+  width: auto;
+  color: #ecc78c;
+  background: transparent;
+}
+button:hover,
+input:focus,
+select:focus {
+  border-color: #edbc70;
+  outline: none;
+}
+.row {
+  display: grid;
+  grid-template-columns: 0.65fr 1fr 1fr 1fr 28px;
+  border-top: 1px solid #333c42;
+  padding-block: 14px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.row > *:first-child,
+.row > *:nth-child(2) {
+  text-align: left;
+}
+.row button {
+  padding: 4px;
+  border: none;
+  color: #b1bbc0;
+  font-size: 20px;
+}
+.row b {
+  color: #f5c984;
+  font-size: 22px;
+}
+.row span,
+output {
+  overflow-wrap: anywhere;
+}
+.head {
+  font-size: 13px;
+  border: none;
+  padding-bottom: 8px;
+}
+footer {
+  justify-content: space-between;
+}
+footer button + button {
+  border: none;
+  color: #b4bfc4;
+}
+aside {
+  background: #292822;
+  padding: 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #eed09c;
+  gap: 10px;
+}
+output {
+  font: bold 28px Georgia;
+}
+details {
+  margin: 20px 4px;
+}
+details p {
+  margin: 12px 0;
+}
+strong {
+  font-weight: 500;
+}
+@media (max-width: 570px) {
+  nav,
+  footer,
+  .row,
+  aside {
+    padding: 13px;
+    gap: 7px;
+  }
+  .row {
+    grid-template-columns: 0.65fr 1fr 0.95fr 1fr 19px;
+    font-size: 14px;
+  }
+  .row b {
+    font-size: 17px;
+  }
+  input,
+  select {
+    padding: 11px 5px;
+    font-size: 16px;
+  }
+  .head,
+  label {
+    font-size: 12px;
+  }
+  nav label:first-child {
+    flex: 1.35;
+  }
+  footer button {
+    font-size: 14px;
+  }
+  body {
+    padding: 26px 9px;
+  }
+}

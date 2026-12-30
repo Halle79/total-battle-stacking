@@ -1,0 +1,30 @@
+# Node.js
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs/
+
+# Build
+dist/
+build/
+coverage/
+
+# Deployment
+*.zip
+.azure/
+*.publishsettings
+*.PublishSettings
+
+# Local development
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db
