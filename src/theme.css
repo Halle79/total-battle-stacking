@@ -738,3 +738,52 @@ summary .crest {
 .cityGrid .unmatched small {
   color: var(--gold);
 }
+.portrait {
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  object-fit: cover;
+  flex: none;
+  border: 1px solid #977749;
+}
+.unitChoices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(158px, 100%), 1fr));
+}
+.unitChoices button {
+  text-align: left;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  padding: 8px;
+}
+.unitChoices button[aria-pressed="true"] {
+  box-shadow: inset 3px 0 var(--gold);
+}
+.unitChoices img,
+.unitChoices .crest {
+  width: 36px;
+  height: 36px;
+}
+.unitChoices small {
+  font-size: 12px;
+}
+.armyStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0;
+}
+.armyStrip img,
+.armyStrip .crest {
+  width: 32px;
+  height: 32px;
+}
+@media (max-width: 600px) {
+  .armyStrip {
+    display: none;
+  }
+  .troop .portrait {
+    width: 36px;
+    height: 36px;
+  }
+}

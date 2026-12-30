@@ -295,8 +295,8 @@ function Shell({ switchLang }: { switchLang: () => void }) {
             <h2>{t("Move your inventory", "Flytta ditt lager")}</h2>
             <p>
               {t(
-                "Export your local data before changing device or website. Backup includes your plans and reports.",
-                "Exportera lokala data innan du byter enhet eller webbplats. Kopian innehåller planer och rapporter.",
+                "Your army is stored in this browser. Export here, then restore the JSON on your new device or website. Your file includes portraits and reports.",
+                "Armén sparas i den här webbläsaren. Exportera här och återställ JSON-filen på den nya enheten eller webbplatsen. Porträtt och rapporter ingår.",
               )}
             </p>
             <div className="split">
@@ -314,12 +314,20 @@ function Shell({ switchLang }: { switchLang: () => void }) {
                     const file = e.target.files?.[0];
                     if (!file) return;
                     try {
-                      if (file.size > 1000000) throw Error();
+                      if (file.size > 4000000) throw Error();
                       const restored = schema.parse(
                         JSON.parse(await file.text()),
                       );
                       if (
-                        confirm(t("Replace local data?", "Ersätt lokala data?"))
+                        confirm(
+                          t("Replace local data?", "Ersätt lokala data?") +
+                            "\n" +
+                            Object.values(restored.stock).filter((n) => n > 0)
+                              .length +
+                            t(" units in stock · ", " truppslag i lager · ") +
+                            Object.keys(restored.portraits).length +
+                            t(" portraits", " porträtt"),
+                        )
                       )
                         edit(restored);
                     } catch {

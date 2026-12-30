@@ -1,3 +1,5 @@
+import { Portrait } from "./UnitLabel.tsx";
+import { unitName } from "./unitNames.ts";
 import { catalog, planMarch, type Book, type Config } from "./domain.ts";
 import { fmt, useText } from "./ui.tsx";
 
@@ -35,12 +37,32 @@ export function Overview({
       <div className="meters">
         {planMarch(book).map((a, i) => {
           const types = catalog.filter(
-            (u) => u.pool === i && book.stock[u.id] != null,
+            (u) => u.pool === i && book.stock[u.id] > 0,
           );
           return (
             <button key={a.label} onClick={() => open(1)}>
               <span>{a.label}</span>
               <b>{fmt(types.reduce((s, u) => s + book.stock[u.id], 0))}</b>
+              {types.length > 0 && (
+                <span className="armyStrip">
+                  {types
+                    .slice()
+                    .sort(
+                      (a, b) =>
+                        Number(!!book.portraits[b.id]) -
+                          Number(!!book.portraits[a.id]) || b.level - a.level,
+                    )
+                    .slice(0, 4)
+                    .map((u) => (
+                      <span
+                        key={u.id}
+                        title={unitName(u) + " · " + fmt(book.stock[u.id])}
+                      >
+                        <Portrait unit={u} src={book.portraits[u.id]} />
+                      </span>
+                    ))}
+                </span>
+              )}
               <small>
                 {types.length}{" "}
                 {t("recorded units by type", "registrerade lagerrader")}

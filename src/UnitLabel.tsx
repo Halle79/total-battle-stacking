@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   BowArrow,
   ChessKnight,
@@ -35,10 +36,25 @@ export function UnitIcon({ group }: { group: string }) {
     </i>
   );
 }
-export function UnitLabel({ unit: u }: { unit: Unit }) {
+// En ikon ersätter porträttet om bilden saknas eller inte kan läsas.
+export function Portrait({ unit, src }: { unit: Unit; src?: string }) {
+  const [failed, setFailed] = useState("");
+  return src && failed !== src ? (
+    <img
+      className="portrait"
+      src={src}
+      alt=""
+      loading="lazy"
+      onError={() => setFailed(src)}
+    />
+  ) : (
+    <UnitIcon group={unit.group} />
+  );
+}
+export function UnitLabel({ unit: u, src }: { unit: Unit; src?: string }) {
   return (
     <span className="troop">
-      <UnitIcon group={u.group} />
+      <Portrait unit={u} src={src} />
       <span className="troop-name">
         {unitName(u)}
         <small>

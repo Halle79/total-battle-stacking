@@ -1,6 +1,6 @@
 import { MarchTotals } from "./MarchTotals.tsx";
 import { Fragment } from "react";
-import { UnitLabel, UnitIcon } from "./UnitLabel.tsx";
+import { UnitLabel, UnitIcon, Portrait } from "./UnitLabel.tsx";
 import { unitName, groupName } from "./unitNames.ts";
 import { useState } from "react";
 import { ChevronDown, Copy, Share2, ArrowRight } from "lucide-react";
@@ -245,13 +245,19 @@ export function Planner({
                   <UnitIcon group={g} />
                   {groupName(g)} <small>{selected.length || "–"}</small>
                 </summary>
-                <div className="chips">
+                <div className="chips unitChoices">
                   {units.map((u) => (
                     <button
                       key={u.id}
                       aria-pressed={p.selected.includes(u.id)}
                       title={unitName(u)}
-                      aria-label={u.tier + " " + unitName(u)}
+                      aria-label={
+                        u.tier +
+                        " " +
+                        unitName(u) +
+                        " · " +
+                        fmt(book.stock[u.id])
+                      }
                       onClick={() =>
                         change({
                           selected: p.selected.includes(u.id)
@@ -260,8 +266,13 @@ export function Planner({
                         })
                       }
                     >
-                      {u.tier}
-                      {pool ? " " + u.name : ""}
+                      <Portrait unit={u} src={book.portraits[u.id]} />
+                      <span>
+                        <b>{u.tier}</b> {unitName(u)}
+                        <small>
+                          {fmt(book.stock[u.id])} {t("in stock", "i lager")}
+                        </small>
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -455,7 +466,7 @@ export function Planner({
                 onClick={() => select(focus === r.id ? "" : r.id)}
                 className={"line " + (focus === r.id ? "chosen" : "")}
               >
-                <UnitLabel unit={r} />
+                <UnitLabel unit={r} src={book.portraits[r.id]} />
                 <span>{fmt(book.stock[r.id])}</span>
                 <span>{fmt(r.qty * r.cost)}</span>
                 <b>

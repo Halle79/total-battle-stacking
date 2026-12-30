@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { catalog, groups, type Book, type Unit } from "./domain.ts";
-import { UnitIcon } from "./UnitLabel.tsx";
+import { UnitIcon, Portrait } from "./UnitLabel.tsx";
 import { unitName, groupName, family } from "./unitNames.ts";
 import { fmt, useText, Amount } from "./ui.tsx";
 
@@ -29,11 +29,7 @@ function Card({
   return (
     <article className="armyCard">
       <button aria-expanded={editing} onClick={toggle}>
-        {image ? (
-          <img alt="" src={image} loading="lazy" />
-        ) : (
-          <UnitIcon group={u.group} />
-        )}
+        <Portrait unit={u} src={image} />
         <span>
           <em data-level={u.level}>{u.tier}</em> {name}
           <strong>
