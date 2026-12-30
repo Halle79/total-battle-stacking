@@ -1,0 +1,12 @@
+node_modules/
+dist/
+release/
+.env*
+!.env.example
+*.log
+*.zip
+*.publishsettings
+.azure/
+.vscode/
+.DS_Store
+Thumbs.db

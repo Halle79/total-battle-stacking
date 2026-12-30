@@ -1,65 +1,60 @@
-# Total Battle Stacking på Azure
+# Marchbook · Total Battle Stacking v2 beta
 
-Version 11.1 bygger på v11. Appens beräkningar och bildimport är oförändrade.
-Välj en av driftformerna nedan. Använd en separat app för kalkylatorn.
-Publicering till en befintlig app kan ersätta tidigare innehåll.
+Fristående spelverktyg i React, TypeScript och Vite. Basen är den testade Azure-versionen 11.1 (v1). Marchbook är ett arbetsnamn.
 
-## Azure App Service på Linux
+## Starta på Windows
 
-1. Skapa en Web App i Azure Portal eller välj en befintlig app avsedd för kalkylatorn.
-   Välj Code, Linux och en stödd Node.js LTS från version 22. Paketet är testat med Node 24.
-   Kontrollera abonnemang, region och kostnad för App Service-planen före skapandet.
-2. Ange startkommandot `node server.js` i webbappens konfiguration och spara.
-   Servern lyssnar på Azure-variabeln PORT. ZIP-filen är körklar utan npm install.
-   Använd HTTPS. För privat åtkomst, konfigurera Authentication i Azure med
-   Microsoft Entra ID, kräv inloggning och begränsa åtkomst till rätt användare.
-   Appen har ingen egen inloggning.
-3. Kör i PowerShell med Azure CLI i mappen som innehåller ZIP-filen.
-   Ersätt värdena inom vinkelparenteser. Kontrollera målappen innan du kör deploy.
+Använd Node.js 24 LTS och Git Bash i projektroten. Stoppa eventuell v1-server med Ctrl+C om den lyssnar på 8080.
 
-```powershell
-az login
-az account set --subscription "<prenumerations-id>"
-az webapp deploy --resource-group "<resursgrupp>" --name "<appnamn>" --src-path ./Total-Battle-Azure-v11.1.zip --type zip
-```
-
-4. Öppna den domän som visas under Overview. Kontrollera att /health svarar OK.
-   Testa Snabbval och import av Best Troops i Mitt lager.
-   Vid fel, kontrollera startkommandot och Log stream i Azure Portal.
-
-## Vidareutveckling på Windows
-
-Packa upp ZIP-filen i en egen projektmapp. Kör i mappen med package.json.
-
-```powershell
+```bash
+npm ci
 npm test
-npm start
+npm run dev
 ```
 
-Öppna http://localhost:8080 och avsluta servern med Ctrl+C.
-Filerna under public är själva klienten. APP.md beskriver dess struktur.
-För att publicera efter ändringar, kör az login och sedan följande kommando.
+I PowerShell kan du skriva npm.cmd. Öppna http://localhost:8080 och välj Testa exempel. Vite laddar ändringar direkt. För att testa produktionsbygget, stoppa Vite och kör npm run build följt av npm start. Starta inte två servrar på samma port.
 
-```powershell
-./Deploy.ps1 -Subscription "<prenumerations-id>" -ResourceGroup "<resursgrupp>" -AppName "<appnamn>" -WhatIf
-```
+## Första marschen
 
-Ta bort -WhatIf för att bekräfta och publicera. Skriptet testar och packar hela
-projektmappen. Håll den fri från hemligheter, bilder, .git och lokala filer.
-Du kan också köra Azure CLI med en ny ZIP där package.json ligger i roten.
+1. Välj Leadership, Dominance eller Authority och ange max. Varje mätare visar ett eget tak efter eventuell reservation.
+2. Ange antal på lägsta valda nivån eller importera Best Troops under Mitt lager. Frågetecken betyder att lagret antas räcka. Skriv 0 för ett tomt lager. För att utesluta en nivå avmarkerar du den i marschplanen.
+3. Klicka på en rad för att se uträkningen. Kopiera marschen som text eller dela en inställningslänk. Länken innehåller val, kapaciteter, Captain och Epic. Lager, HP, egen Strength och rapporter ingår inte. Mottagaren får sin egen beräkning.
+4. Spara en profil för varje kapten och Epic. Registrera utfall i Stridsrapporter. Översikt grupperar rapporter med samma målnamn.
+5. Exportera en JSON-kopia i Profiler före byte av enhet eller domän. Förvara filen privat.
 
-## Azure Static Web Apps eller IIS
+## Kodkarta
 
-För Azure Static Web Apps publicerar du endast public via exempelvis SWA CLI
-med en redan konfigurerad målapp. Från projektmappen kan du köra
-`swa deploy ./public --env production` efter autentisering och val av mål.
-Ingen byggprocess behövs. Behåll staticwebapp.config.json för OCR-filens MIME-typ.
-På en Windows-server med IIS och Static Content används public som webbrot.
-web.config ingår. Ingen Node-server eller /health används i dessa två fall.
+| Del | Ansvar |
+|---|---|
+| src/domain.ts | Domänmodeller, Zod-scheman och rena beräkningsfunktioner utan React |
+| src/units.json | Grundvärden som motsvarar v1. Ändra även public/guardsmen.js och public/troops.js vid datauppdatering. Test bevakar överensstämmelse. Behåll radordningen eftersom ID använder radindex. |
+| src/storage.ts | Lokal lagring och läsning av tidigare data |
+| src/Planner.tsx | Val av trupper, begränsningar och marschlista |
+| src/Inventory.tsx och src/scan.ts | Lager och adapter för v1:s OCR |
+| src/Overview.tsx | Summeringar och historik |
+| src/main.tsx och src/ui.tsx | Navigation, profiler, rapporter, språk och gemensamma komponenter |
+| src/theme.css | Färger och mobilanpassning |
+| public/ | Klassisk app och lokala OCR-resurser. Allt i katalogen kan publiceras. |
+| tests/engine.mjs | Enhetstester av v2. Testerna kör TypeScript direkt med Node 24. |
+| server.js | HTTP-server för dist, GET och HEAD. Hälsokontroll på /health. |
 
-## Data
+## Regler och begränsningar
 
-Lagret sparas i localStorage för aktuell webbläsarprofil och webbplats.
-Ett domänbyte skapar ett separat lager. Behåll gamla sidan tills du verifierat
-importen i den nya. Du kan fylla på via Best Troops-bilder. Servern har ingen
-databas eller automatisk synkronisering. Bilder behandlas i webbläsaren.
+- Balanserad utgår från lägsta valda nivå i varje grupp. Antalet avrundas nedåt från samma Strength-mål. Binärsökning väljer största basantal som ryms. En tom vald nivå stoppar gruppen.
+- Skydda högre nivåer kräver egna faktiska HP per enhet inklusive bonusar. Varje nästa rad får högst föregående HP dividerat med 1 + marginalen. Vid lika nivå sorteras raderna efter Strength. Detta är en modell, inte en garanti för förlustordningen.
+- Styrka per poäng är en girig uppskattning per grupp. Den tar inte hänsyn till motståndarens bonusar eller slagordning och garanterar inget optimum.
+- En prioriterad grupp fylls först. Resten delar återstående kapacitet med hänsyn till begränsat lager. Heltalsavrundning kan lämna utrymme. Risk gäller den andel av känt lager som får skickas.
+- OCR använder engelska Best Troops. Kontrollera importerade saldon. Start march kräver manuell koppling av porträtt i v2. Classic finns på /classic.html.
+- Vid första laddning på samma origin kopieras v1-lager, egna styrkor och resursgränser när de finns. v2 har en separat nyckel marchbook.v2. Ändringar i v1 och v2 synkas inte. Byt inte mellan localhost och 127.0.0.1 om du vill läsa samma data.
+
+## Azure App Service
+
+Använd en separat Linux App Service eller testslot med Node 24 och startkommando `node server.js`. Kör npm ci och npm run release. Packa endast innehållet i release/ så att server.js, package.json och dist/ ligger direkt i ZIP-roten. Alternativt använd den färdiga Azure-zippen. Deploy.ps1 kör tester och packar bara release/. Förutsätter az login, vald prenumeration och befintlig Linux App Service. Kontrollera målappen med -WhatIf. Den gamla v1-guiden gäller inte för v2.
+
+GitHub Actions testar bygget på push och pull request. Den publicerar ingenting. Använd inte utvecklingsservern som produktionsserver.
+
+## Säkerhet och framtida konton
+
+Inga konton finns i denna beta. Webbläsarens lagring är lokal och läsbar för andra som använder samma profil. Stäng av offentlig åtkomst i Azure eller konfigurera App Service Authentication för privat test. Lägg aldrig hemligheter i public/, VITE-variabler, källkod eller inställningslänkar. Servern skickar säkerhetsrubriker i produktionsläget. Kör HTTPS i Azure. Testa OCR efter varje ändring av CSP.
+
+För framtida användarkonton rekommenderas en OpenID Connect-leverantör och ett separat ASP.NET Core-API med servervaliderad identitet, ägarkontroll per resurs och databas. Ersätt lagringsadaptern med en asynkron klient. Begär aktivt val innan ett lokalt lager förs över till ett konto. Behåll gästanvändning, export och möjlighet att radera konto. Ingen autentisering, fjärrlagring eller åtkomstkontroll simuleras i betan.

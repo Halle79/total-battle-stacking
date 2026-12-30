@@ -14,13 +14,11 @@ try {
     $app = $target | ConvertFrom-Json
     if (-not $app.linux) { throw 'This script requires Linux App Service.' }
     Write-Host "Target: $($app.host) $($app.runtime)"
-    node test.cjs
-    if ($LASTEXITCODE -ne 0) { throw 'Calculation tests failed.' }
-    node http-test.cjs
-    if ($LASTEXITCODE -ne 0) { throw 'HTTP tests failed.' }
+    npm.cmd run release
+    if ($LASTEXITCODE -ne 0) { throw "Build or tests failed." }
     if ($PSCmdlet.ShouldProcess($app.host, 'Replace deployed app with this version')) {
         Add-Type -AssemblyName System.IO.Compression.FileSystem
-        [System.IO.Compression.ZipFile]::CreateFromDirectory($PSScriptRoot, $archive)
+        [System.IO.Compression.ZipFile]::CreateFromDirectory((Join-Path $PSScriptRoot 'release'), $archive)
         az webapp deploy --subscription $Subscription --resource-group $ResourceGroup --name $AppName --src-path $archive --type zip
         if ($LASTEXITCODE -ne 0) { throw 'Deployment failed.' }
         Write-Host "Verify: https://$($app.host)/health"

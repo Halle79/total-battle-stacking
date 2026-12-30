@@ -1,0 +1,399 @@
+import { useState } from "react";
+import { ChevronDown, Copy, Share2, ArrowRight } from "lucide-react";
+import {
+  catalog,
+  groups,
+  planMarch,
+  resources,
+  type Config,
+  type Book,
+} from "./domain.ts";
+import { Amount, fmt, useText } from "./ui.tsx";
+
+export function Planner({
+  book,
+  edit,
+  open,
+}: {
+  book: Book;
+  edit: (v: Partial<Book>) => void;
+  open: (i: number) => void;
+}) {
+  const t = useText(),
+    p = book.plan,
+    change = (a: Partial<Config>) => edit({ plan: { ...p, ...a } });
+  const [pool, setPool] = useState(0),
+    [advanced, level] = useState(false),
+    [focus, select] = useState(""),
+    [notice, say] = useState("");
+  const plans = planMarch(book),
+    plan = plans[pool],
+    rows = plan.rows,
+    chosen = rows.find((r) => r.id === focus) ?? rows.find((r) => r.qty > 0);
+  const local = groups
+    .filter((g) => catalog.some((u) => u.group === g && u.pool === pool))
+    .sort((a, b) => Number(b.startsWith("G ")) - Number(a.startsWith("G ")));
+  const order = Array.from(new Set(rows.map((r) => r.group)));
+  const missingHP = p.strategy === "protect" && rows.some((r) => !r.health);
+  const total = rows.reduce((n, r) => n + r.qty, 0);
+  const modes = {
+    balanced: t("Balanced", "Balanserad"),
+    protect: t("Protect high tiers", "Skydda högre nivåer"),
+    power: t("Strength per point", "Styrka per poäng"),
+  };
+  async function copy(link: boolean) {
+    const text = link
+      ? location.origin +
+        location.pathname +
+        "#plan=" +
+        encodeURIComponent(JSON.stringify(p))
+      : [
+          p.epic,
+          p.captain,
+          ...plans
+            .filter((a) => a.rows.length)
+            .flatMap((a) => [
+              a.label + " " + a.used + "/" + a.budget,
+              ...a.rows
+                .filter((r) => r.qty)
+                .map(
+                  (r) =>
+                    r.tier +
+                    " " +
+                    r.name +
+                    " × " +
+                    r.qty +
+                    (!r.known ? " (?)" : ""),
+                ),
+            ]),
+        ]
+          .filter(Boolean)
+          .join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      say(
+        link
+          ? t(
+              "Settings link copied. Stock is excluded.",
+              "Länk till inställningar kopierad. Lagret ingår inte.",
+            )
+          : t("March copied", "Marschen kopierad"),
+      );
+    } catch {
+      window.prompt(t("Copy", "Kopiera"), text);
+    }
+  }
+  return (
+    <>
+      <div className="meters">
+        {plans.map((a, i) => (
+          <button
+            key={a.label}
+            className={pool === i ? "current" : ""}
+            onClick={() => {
+              setPool(i);
+              select("");
+            }}
+          >
+            <span>{a.label}</span>
+            <b>
+              {fmt(a.used)} <small>/ {fmt(a.budget)}</small>
+            </b>
+            <progress value={a.used} max={a.budget || 1} />
+          </button>
+        ))}
+      </div>
+      <div className="layout">
+        <div className="panel">
+          <div className="split">
+            <h2>{t("Build your march", "Din armé")}</h2>
+            <button className="plain" onClick={() => level(!advanced)}>
+              {advanced ? t("Simple", "Enkel") : t("Advanced", "Avancerat")}
+            </button>
+          </div>
+          <label>
+            {t("Maximum", "Max")} {plan.label}
+            <Amount
+              label={plan.label}
+              value={p.caps[pool] || undefined}
+              onChange={(n) =>
+                change({
+                  caps: p.caps.map((v, i) => (i === pool ? (n ?? 0) : v)),
+                })
+              }
+            />
+          </label>
+          <p>
+            {t(
+              "Use the number after / in Start march.",
+              "Ange talet efter / i Start march.",
+            )}
+          </p>
+          <button className="fill" onClick={() => open(1)}>
+            {t("Import or edit stock", "Importera eller ändra lager")}{" "}
+            <ArrowRight size={16} />
+          </button>
+          <h3>{t("Choose troops", "Välj trupper")}</h3>
+          <p>
+            {t(
+              "Tap tiers to include them. Enter available units on the lowest tier.",
+              "Tryck på nivåerna du vill ta med. Ange hur många du har på lägsta nivån.",
+            )}
+          </p>
+          {local.map((g) => {
+            const units = catalog.filter((u) => u.group === g).reverse(),
+              selected = units.filter((u) => p.selected.includes(u.id));
+            return (
+              <details
+                key={g}
+                open={(selected.length > 0 && g.startsWith("G ")) || undefined}
+              >
+                <summary>
+                  {g} <small>{selected.length || "+"}</small>
+                </summary>
+                <div className="chips">
+                  {units.map((u) => (
+                    <button
+                      key={u.id}
+                      aria-pressed={p.selected.includes(u.id)}
+                      title={u.name}
+                      onClick={() =>
+                        change({
+                          selected: p.selected.includes(u.id)
+                            ? p.selected.filter((id) => id !== u.id)
+                            : [...p.selected, u.id],
+                        })
+                      }
+                    >
+                      {u.tier}
+                      {pool ? " " + u.name : ""}
+                    </button>
+                  ))}
+                </div>
+                {selected.length > 0 && pool !== 2 && (
+                  <label>
+                    {t("Available", "Tillgängliga")} {selected[0].tier} ·{" "}
+                    {selected[0].name}
+                    <Amount
+                      label={selected[0].tier + " " + selected[0].name}
+                      value={book.stock[selected[0].id]}
+                      onChange={(v) => {
+                        const stock = { ...book.stock };
+                        if (v === undefined) delete stock[selected[0].id];
+                        else stock[selected[0].id] = v;
+                        edit({ stock });
+                      }}
+                    />
+                  </label>
+                )}
+              </details>
+            );
+          })}
+          <label>
+            {t("Priority", "Prioritet")}
+            <select
+              value={order.includes(p.priority) ? p.priority : ""}
+              onChange={(e) => change({ priority: e.target.value })}
+            >
+              <option value="">{t("Split equally", "Dela lika")}</option>
+              {order.map((g) => (
+                <option key={g}>{g}</option>
+              ))}
+            </select>
+          </label>
+          {advanced && (
+            <>
+              <label>
+                {t("Strategy", "Strategi")}
+                <select
+                  value={p.strategy}
+                  onChange={(e) =>
+                    change({ strategy: e.target.value as Config["strategy"] })
+                  }
+                >
+                  {Object.entries(modes).map(([v, n]) => (
+                    <option key={v} value={v}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {p.strategy === "protect" && (
+                <label>
+                  {t("HP gap %", "HP-marginal %")}
+                  <Amount
+                    max={50}
+                    label="HP %"
+                    value={p.gap}
+                    onChange={(v) => change({ gap: v ?? 0 })}
+                  />
+                </label>
+              )}
+              <label>
+                {t("Max share of known stock", "Max andel av känt lager")} ·{" "}
+                {p.risk}%
+                <input
+                  type="range"
+                  min="1"
+                  max="100"
+                  value={p.risk}
+                  onChange={(e) => change({ risk: +e.target.value })}
+                />
+              </label>
+              {pool === 0 && (
+                <label>
+                  {t("Reserved Leadership", "Reserverad Leadership")}
+                  <Amount
+                    label="Reserve"
+                    value={p.reserve}
+                    onChange={(n) => change({ reserve: n ?? 0 })}
+                  />
+                </label>
+              )}
+            </>
+          )}
+        </div>
+        <section className="panel result">
+          <div className="split">
+            <h2>{t("March list", "Marschlista")}</h2>
+            <button
+              className="primary"
+              disabled={!total}
+              onClick={() => copy(false)}
+            >
+              <Copy size={16} />
+              {t("Copy march", "Kopiera marsch")}
+            </button>
+          </div>
+          <p>{[p.captain, p.epic].filter(Boolean).join(" · ")} </p>
+          <p>
+            {modes[p.strategy]} · {p.risk}% · {plan.label}
+          </p>
+          <div className="numbers">
+            <div>
+              <strong>{fmt(total)}</strong>
+              <small>{t("Units", "Enheter")}</small>
+            </div>
+            <div>
+              <strong>{fmt(plan.remaining)}</strong>
+              <small>
+                {plan.label} {t("left", "kvar")}
+              </small>
+            </div>
+          </div>
+          {!plan.budget ? (
+            <p className="alert">
+              {t(
+                "Enter capacity above the reserve.",
+                "Ange ett tak högre än reserven.",
+              )}
+            </p>
+          ) : !rows.length ? (
+            <p>
+              {t(
+                "Select a troop and tier to start.",
+                "Välj trupp och nivå för att börja.",
+              )}
+            </p>
+          ) : missingHP ? (
+            <p className="alert">
+              {t(
+                "Add HP in My Army for all selected units.",
+                "Fyll i HP i Mitt lager för alla valda enheter.",
+              )}
+            </p>
+          ) : null}
+          {rows.some((r) => !r.known) && (
+            <p className="alert">
+              {t(
+                "Estimated · ? means unknown stock. Check before sending.",
+                "Förslag · ? betyder okänt lager. Kontrollera innan du skickar.",
+              )}
+            </p>
+          )}
+          {rows.some((r) => !r.qty) && !!plan.budget && !missingHP && (
+            <p>
+              {t(
+                "Zero rows can mean stock or space is insufficient. Remove empty tiers.",
+                "Nollrader kan bero på för lite lager eller utrymme. Avmarkera tomma nivåer.",
+              )}
+            </p>
+          )}
+          <div className="line head">
+            <span>{t("Unit", "Enhet")}</span>
+            <span>{t("Stock", "Lager")}</span>
+            <span>{t("Send", "Ta med")}</span>
+          </div>
+          {rows.map((r) => (
+            <button
+              key={r.id}
+              onClick={() => select(r.id)}
+              className={"line " + (chosen?.id === r.id ? "chosen" : "")}
+            >
+              <span>
+                <em>{r.tier}</em>
+                {r.name}
+              </span>
+              <span>{r.known ? fmt(book.stock[r.id]) : "?"}</span>
+              <b>
+                {fmt(r.qty)} <ChevronDown size={13} />
+              </b>
+            </button>
+          ))}
+          {chosen && (
+            <div className="why">
+              <strong>
+                {t("Why", "Varför")} {fmt(chosen.qty)} {chosen.name}{" "}
+                {chosen.tier}?
+              </strong>
+              <p>
+                {p.strategy === "balanced"
+                  ? t(
+                      "Each tier aims for the same total Strength within this group.",
+                      "Varje nivå siktar på samma totala Strength inom gruppen.",
+                    )
+                  : p.strategy === "protect"
+                    ? t(
+                        "Higher rows are capped by the previous stack’s HP. This does not predict actual losses.",
+                        "Högre nivåer begränsas av föregående stacks HP. Faktiska förluster kan skilja sig.",
+                      )
+                    : t(
+                        "Higher Strength per point is filled first within each group. Not a damage forecast.",
+                        "Högst Strength per poäng fylls först inom varje grupp. Skada beräknas inte.",
+                      )}
+              </p>
+              {p.strategy === "balanced" &&
+                (() => {
+                  const base = rows
+                    .filter((r) => r.group === chosen.group)
+                    .at(-1)!;
+                  return (
+                    <p>
+                      {fmt(base.qty)} × {fmt(base.power)} ÷ {fmt(chosen.power)}{" "}
+                      ≈ {fmt(chosen.qty)} ·{" "}
+                      {t("rounded down", "avrundat nedåt")}
+                    </p>
+                  );
+                })()}
+              <b>
+                {fmt(chosen.qty)} × {chosen.cost} ={" "}
+                {fmt(chosen.qty * chosen.cost)} {plan.label}
+              </b>
+            </div>
+          )}
+          <button className="fill" onClick={() => copy(true)}>
+            <Share2 size={15} />
+            {t("Copy settings link", "Kopiera inställningslänk")}
+          </button>
+          <small>
+            {t(
+              "Links include profile labels and limits, never inventory or reports.",
+              "Länken innehåller kapten, Epic och gränser. Lager och rapporter är privata.",
+            )}
+          </small>
+          <small role="status">{notice}</small>
+        </section>
+      </div>
+    </>
+  );
+}

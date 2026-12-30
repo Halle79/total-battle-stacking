@@ -1,0 +1,111 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { planMarch, example, catalog, schema } from "../src/domain.ts";
+test("v1: samma G3–G6 vid 25 000 Leadership", () => {
+  const a = planMarch(example())[0];
+  assert.equal(a.used, 24998);
+  assert.deepEqual(
+    a.rows.filter((r) => r.group === "G Mounted").map((r) => r.qty),
+    [519, 940, 1703, 3087],
+  );
+});
+test("gränser för alla resurser och strategier", () => {
+  for (const strategy of ["balanced", "power", "protect"]) {
+    const b = example();
+    b.plan.selected = catalog.map((u) => u.id);
+    b.plan.strategy = strategy;
+    b.plan.caps = [67804, 33366, 16255];
+    b.plan.reserve = 346;
+    b.plan.risk = 50;
+    for (const u of catalog) {
+      b.stock[u.id] = 10000;
+      b.hp[u.id] = u.strength * 3;
+    }
+    for (const a of planMarch(b)) {
+      assert.ok(a.remaining >= 0);
+      assert.equal(
+        a.used,
+        a.rows.reduce((s, r) => s + r.qty * r.cost, 0),
+      );
+      assert.ok(
+        a.rows.every(
+          (r) => Number.isSafeInteger(r.qty) && r.qty >= 0 && r.qty <= 5000,
+        ),
+      );
+    }
+  }
+});
+test("saknade värden, noll och prioritet", () => {
+  const b = example();
+  b.plan.strategy = "protect";
+  assert.equal(planMarch(b)[0].used, 0);
+  b.plan.strategy = "balanced";
+  b.plan.priority = "G Mounted";
+  b.plan.caps[0] = 10000;
+  assert.ok(
+    planMarch(b)[0]
+      .rows.filter((r) => r.group === "G Archers")
+      .every((r) => !r.qty),
+  );
+  b.stock["G Mounted:5"] = 0;
+  assert.ok(
+    planMarch(b)[0]
+      .rows.filter((r) => r.group === "G Mounted")
+      .every((r) => !r.qty),
+  );
+  b.plan.selected = ["not a unit"];
+  assert.equal(schema.safeParse(b).success, false);
+});
+
+test("HP-marginal inom varje grupp", () => {
+  const b = example();
+  b.plan.strategy = "protect";
+  for (const u of catalog) b.hp[u.id] = 3 * u.strength;
+  const rows = planMarch(b)[0].rows.filter((r) => r.group === "G Mounted");
+  assert.ok(rows[0].qty > 0);
+  for (let i = 1; i < rows.length; i++)
+    assert.ok(
+      rows[i].qty * rows[i].health >=
+        rows[i - 1].qty * rows[i - 1].health * 1.01,
+    );
+});
+test("Import av v1 lämnar originalet orört", async () => {
+  const { repository } = await import("../src/storage.ts");
+  const data = new Map([
+    [
+      "tbMarch5",
+      JSON.stringify({
+        pages: [
+          {
+            caps: ["", "67804"],
+            groups: { "G Mounted": { items: [{ have: "12" }] } },
+          },
+        ],
+      }),
+    ],
+  ]);
+  globalThis.localStorage = {
+    getItem: (k) => data.get(k),
+    setItem: (k, v) => data.set(k, v),
+  };
+  const before = data.get("tbMarch5");
+  const b = repository.load();
+  assert.equal(b.stock["G Mounted:0"], 12);
+  assert.equal(b.plan.caps[0], 67804);
+  repository.save(b);
+  assert.equal(before, data.get("tbMarch5"));
+  assert.deepEqual(repository.load(), b);
+});
+test("v1 och v2 använder samma truppkostnader och nivåer", async () => {
+  const fs = await import("node:fs");
+  const vm = await import("node:vm");
+  const legacy = vm.runInNewContext(
+    ["guardsmen", "troops"]
+      .map((k) => fs.readFileSync("public/" + k + ".js", "utf8"))
+      .join("\n") + "\nroster",
+  );
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(legacy)),
+    JSON.parse(fs.readFileSync("src/units.json", "utf8")),
+  );
+});
