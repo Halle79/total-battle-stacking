@@ -1,3 +1,4 @@
+import { MarchTotals } from "./MarchTotals.tsx";
 import { Fragment } from "react";
 import { UnitLabel, UnitIcon } from "./UnitLabel.tsx";
 import { unitName, groupName } from "./unitNames.ts";
@@ -8,7 +9,8 @@ import {
   groups,
   planMarch,
   inStock,
-  resources,
+  topTiers,
+  sortRows,
   type Config,
   type Book,
 } from "./domain.ts";
@@ -30,9 +32,16 @@ export function Planner({
     [advanced, level] = useState(false),
     [focus, select] = useState(""),
     [notice, say] = useState("");
+  const [byType, setType] = useState(true);
+  const [previous, undo] = useState<string[] | null>(null);
+  const preset = topTiers(book);
+  const preview = planMarch({
+    ...book,
+    plan: { ...p, selected: preset.selected },
+  });
   const plans = planMarch(book),
     plan = plans[pool],
-    rows = plan.rows,
+    rows = sortRows(plan.rows, byType),
     chosen = rows.find((r) => r.id === focus) ?? rows.find((r) => r.qty > 0);
   const available = catalog.filter(
     (u) => u.pool === pool && inStock(book, u.id),
@@ -42,7 +51,7 @@ export function Planner({
     .sort((a, b) => Number(b.startsWith("G ")) - Number(a.startsWith("G ")));
   const order = Array.from(new Set(rows.map((r) => r.group)));
   const missingHP = p.strategy === "protect" && rows.some((r) => !r.health);
-  const total = rows.reduce((n, r) => n + r.qty, 0);
+
   const modes = {
     balanced: t("Balanced", "Balanserad"),
     protect: t("Protect high tiers", "Skydda högre nivåer"),
@@ -58,10 +67,10 @@ export function Planner({
           p.epic,
           p.captain,
           ...plans
-            .filter((a) => a.rows.length)
+            .filter((a) => a.used)
             .flatMap((a) => [
-              a.label + " " + a.used + "/" + a.budget,
-              ...a.rows
+              a.label + " " + a.used + "/" + p.caps[plans.indexOf(a)],
+              ...sortRows(a.rows, byType)
                 .filter((r) => r.qty)
                 .map((r) => r.tier + " " + unitName(r) + " × " + r.qty),
             ]),
@@ -94,11 +103,13 @@ export function Planner({
               select("");
             }}
           >
-            <span>{a.label}</span>
+            <span>
+              {a.label} · {["G / S / E", "Monsters", "Mercs"][i]}
+            </span>
             <b>
-              {fmt(a.used)} <small>/ {fmt(a.budget)}</small>
+              {fmt(a.used)} <small>/ {fmt(p.caps[i])}</small>
             </b>
-            <progress value={a.used} max={a.budget || 1} />
+            <progress value={a.used} max={p.caps[i] || 1} />
           </button>
         ))}
       </div>
@@ -128,6 +139,25 @@ export function Planner({
               "Ange talet efter / i Start march.",
             )}
           </p>
+          {pool === 1 && (
+            <label>
+              {t("Dominance limit", "Tak för Dominance")} ·{" "}
+              {p.monsterPct ?? 100} % ({fmt(plan.budget)})
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={p.monsterPct ?? 100}
+                onChange={(e) => change({ monsterPct: Number(e.target.value) })}
+              />
+              <small>
+                {t(
+                  "Only affects monsters. Set 0% to leave them at home.",
+                  "Gäller bara monster. Välj 0 % för att lämna alla hemma.",
+                )}
+              </small>
+            </label>
+          )}
           <button className="fill" onClick={() => open(1)}>
             {t("Import or edit stock", "Importera eller ändra lager")}{" "}
             <ArrowRight size={16} />
@@ -139,6 +169,51 @@ export function Planner({
               "Här visas bara trupper med positivt saldo. Lägg till fler i Mitt lager.",
             )}
           </p>
+          {pool === 0 && preset.levels.length > 0 && (
+            <details className="preset">
+              <summary>
+                {t("Compare top tiers", "Jämför högsta nivåerna")} ·{" "}
+                {preset.levels.map((n) => "G" + n).join(" + ")}
+              </summary>
+              <p>
+                {t(
+                  "Replaces selections across all tabs with your top two available Guardsmen tiers, matching Specialists and Monsters, and all Mercs. Engineers excluded. Limits and strategy stay unchanged.",
+                  "Ersätter valen på alla flikar med dina två högsta tillgängliga Guardsmen-nivåer, matchande Specialists och monster samt alla Mercs. Engineers utgår. Gränser och strategi behålls.",
+                )}
+              </p>
+              <small>
+                {t("Points used now → proposal", "Använda poäng nu → förslag")}
+              </small>
+              {preview.map((a, i) => (
+                <div key={a.label} className="split">
+                  <span>{a.label}</span>
+                  <b>
+                    {fmt(plans[i].used)} → {fmt(a.used)}
+                  </b>
+                </div>
+              ))}
+              <button
+                className="fill"
+                onClick={() => {
+                  undo(p.selected);
+                  change({ selected: preset.selected });
+                }}
+              >
+                {t("Apply to all tabs", "Använd på alla flikar")}
+              </button>
+            </details>
+          )}
+          {previous && (
+            <button
+              className="fill"
+              onClick={() => {
+                change({ selected: previous });
+                undo(null);
+              }}
+            >
+              {t("Restore prior selection", "Återställ tidigare truppval")}
+            </button>
+          )}
           {available.length > 0 && (
             <button
               className="fill"
@@ -252,7 +327,7 @@ export function Planner({
                 </label>
               )}
               <label>
-                {t("Max share of known stock", "Max andel av känt lager")} ·{" "}
+                {t("Stock limit across all tabs", "Lagertak på alla flikar")} ·{" "}
                 {p.risk}%
                 <input
                   type="range"
@@ -280,34 +355,31 @@ export function Planner({
             <h2>{t("March list", "Marschlista")}</h2>
             <button
               className="primary"
-              disabled={!total}
+              disabled={!plans.some((a) => a.used)}
               onClick={() => copy(false)}
             >
               <Copy size={16} />
-              {t("Copy march", "Kopiera marsch")}
+              {t("Copy all tabs", "Kopiera alla flikar")}
             </button>
           </div>
           <p>{[p.captain, p.epic].filter(Boolean).join(" · ")} </p>
           <p>
-            {modes[p.strategy]} · {p.risk}% · {plan.label}
+            {modes[p.strategy]} · {t("Stock limit", "Lagertak")} {p.risk}% ·{" "}
+            {plan.label}
           </p>
-          <div className="numbers">
-            <div>
-              <strong>{fmt(total)}</strong>
-              <small>{t("Units", "Enheter")}</small>
-            </div>
-            <div>
-              <strong>{fmt(plan.remaining)}</strong>
-              <small>
-                {plan.label} {t("left", "kvar")}
-              </small>
-            </div>
-          </div>
+          <MarchTotals plan={plan} cap={p.caps[pool]} />
           {!available.length ? (
             <p className="alert">
               {t(
                 "No stock recorded here. Import or enter amounts in My army.",
                 "Inga trupper i lager här. Importera eller ange antal i Mitt lager.",
+              )}
+            </p>
+          ) : pool === 1 && !plan.budget && p.caps[1] > 0 ? (
+            <p>
+              {t(
+                "Increase the Dominance percentage to include monsters.",
+                "Höj andelen Dominance för att ta med monster.",
               )}
             </p>
           ) : !plan.budget ? (
@@ -357,15 +429,27 @@ export function Planner({
                   "Tryck på en trupp för att se uträkningen.",
                 )}
               </p>
+              <div className="chips">
+                <button aria-pressed={byType} onClick={() => setType(true)}>
+                  {t("By type", "Efter trupptyp")}
+                </button>
+                <button aria-pressed={!byType} onClick={() => setType(false)}>
+                  {t("Highest tier first", "Högsta nivå först")}
+                </button>
+              </div>
               <div className="line head">
                 <span>{t("Unit", "Enhet")}</span>
                 <span>{t("Stock", "Lager")}</span>
+                <span>{plan.label}</span>
                 <span>{t("Send", "Ta med")}</span>
               </div>
             </>
           )}{" "}
-          {rows.map((r) => (
+          {rows.map((r, i) => (
             <Fragment key={r.id}>
+              {byType && rows[i - 1]?.group !== r.group && (
+                <div className="groupTitle">{groupName(r.group)}</div>
+              )}
               <button
                 aria-expanded={focus === r.id}
                 onClick={() => select(focus === r.id ? "" : r.id)}
@@ -373,6 +457,7 @@ export function Planner({
               >
                 <UnitLabel unit={r} />
                 <span>{fmt(book.stock[r.id])}</span>
+                <span>{fmt(r.qty * r.cost)}</span>
                 <b>
                   {fmt(r.qty)} <ChevronDown size={13} />
                 </b>
@@ -400,9 +485,12 @@ export function Planner({
                   </p>
                   {p.strategy === "balanced" &&
                     (() => {
-                      const base = rows
+                      const base = [...rows]
                         .filter((r) => r.group === chosen.group)
-                        .at(-1)!;
+                        .sort(
+                          (a, b) => a.level - b.level || a.power - b.power,
+                        )[0];
+                      if (!base.qty) return null;
                       return (
                         <p>
                           {fmt(base.qty)} × {fmt(base.power)} ÷{" "}

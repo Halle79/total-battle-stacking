@@ -433,21 +433,35 @@ function Shell({ switchLang }: { switchLang: () => void }) {
                 ),
               ],
               [
-                t("3. Balance stacks", "3. Balansera stackar"),
+                t("3. Choose tiers", "3. Vilka nivåer ska jag välja?"),
+                t(
+                  "Compare your current selection with the two highest Guardsmen tiers in stock. Fewer tiers can make each stack larger. Check all three limits before applying. Test against the same Epic to compare losses.",
+                  "Jämför dina val med de två högsta Guardsmen-nivåerna i lager. Färre nivåer kan ge större stackar. Kontrollera alla tre gränser innan du väljer. Testa mot samma Epic och jämför förlusterna.",
+                ),
+              ],
+              [
+                t("4. Read your march", "4. Så läser du marschen"),
+                t(
+                  "Send is the number to enter in the game. For example, 224 Battle Griffin VI cost 224 × 20 = 4,480 Leadership. Stock and rounding can leave points unused. A 50% Dominance limit allows up to half your points for monsters.",
+                  "Skriv in antalet under Ta med i spelet. Exempelvis kostar 224 Battle Griffin VI totalt 224 × 20 = 4 480 Leadership. Lager och avrundning kan lämna poäng över. Med 50 % Dominance får monster använda högst halva poängutrymmet.",
+                ),
+              ],
+              [
+                t("5. Balance stacks", "5. Balansera stackar"),
                 t(
                   "7,000 G3 Archers × 160 / 290 gives 3,862 G4 after rounding down. Click a result to see your math. A priority group gets its share first.",
                   "7 000 G3 Archers × 160 / 290 ger 3 862 G4 efter avrundning nedåt. Tryck på resultatet för att se din uträkning. Prioriterad grupp får plats först.",
                 ),
               ],
               [
-                t("4. Advanced strategies", "4. Avancerade strategier"),
+                t("6. Advanced strategies", "6. Avancerade strategier"),
                 t(
                   "Protection uses HP per soldier including bonuses. With a 1% gap each preceding stack has at least 1% more HP. Strength per point fills efficient units first within each group. Neither predicts enemy targeting or damage.",
                   "Skydd använder HP per soldat inklusive bonusar. Med 1 % marginal har varje föregående stack minst 1 % mer HP. Styrka per poäng fyller effektiva enheter först inom varje grupp. Inget läge förutsäger fiendens mål eller skada.",
                 ),
               ],
               [
-                t("5. Compare", "5. Jämför"),
+                t("7. Compare", "7. Jämför"),
                 t(
                   "Save a profile per captain and Epic. Log actual attacks under Battle reports. Settings links include these names, never your stock.",
                   "Spara en profil per kapten och Epic. Logga anfall under Stridsrapporter. Delade länkar innehåller namnen men aldrig ditt lager.",

@@ -173,3 +173,57 @@ test("Alla truppslag och strategier ignorerar saknade saldon före kapacitetsfö
     assert.deepEqual(planMarch(b), result);
   }
 });
+
+import { topTiers, sortRows, initial } from "../src/domain.ts";
+test("Marsch – 46 073 enheter, 67 802 Leadership oavsett visningsordning", () => {
+  const b = initial();
+  b.plan.caps[0] = 67804;
+  const amounts = {
+    "G Mounted": [0, 8544, 10190, 7446],
+    "G Archers": [0, 11828, 11639, 11376],
+    "G Flying": [0, 0, 427, 1229],
+    "G Spearmen": [8545, 5582, 5973, 9825],
+  };
+  for (const u of catalog) b.stock[u.id] = amounts[u.group]?.[u.level - 3] || 0;
+  b.plan.selected = catalog.map((u) => u.id);
+  const a = planMarch(b)[0];
+  assert.equal(a.used, 67802);
+  assert.equal(
+    a.rows.reduce((n, r) => n + r.qty, 0),
+    46073,
+  );
+  const sorted = sortRows(a.rows, true);
+  assert.equal(
+    sorted.reduce((n, r) => n + r.qty * r.cost, 0),
+    a.used,
+  );
+  assert.deepEqual(
+    sorted.slice(5, 8).map((r) => r.tier),
+    ["G6", "G5", "G4"],
+  );
+  assert.equal(sortRows(a.rows, false)[1].level, 6);
+});
+test("Förslag och separat Dominance-tak även i äldre profiler", () => {
+  const b = example();
+  for (const u of catalog) b.stock[u.id] = u.level <= 6 ? 1000 : 0;
+  const { levels, selected } = topTiers(b);
+  assert.deepEqual(levels, [6, 5]);
+  for (const u of catalog)
+    assert.equal(
+      selected.includes(u.id),
+      u.level <= 6 &&
+        (u.pool === 2 || (!u.group.startsWith("E ") && u.level >= 5)),
+    );
+  b.plan.selected = selected;
+  b.plan.caps = [67804, 14465, 25000];
+  const orig = planMarch(schema.parse(b));
+  assert.equal(orig[1].budget, 14465);
+  for (const pct of [0, 25, 50, 100]) {
+    b.plan.monsterPct = pct;
+    const plans = planMarch(schema.parse(b));
+    assert.deepEqual(plans[0], orig[0]);
+    assert.deepEqual(plans[2], orig[2]);
+    assert.equal(plans[1].budget, Math.floor((14465 * pct) / 100));
+    assert.ok(plans[1].used <= plans[1].budget);
+  }
+});

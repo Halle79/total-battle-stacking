@@ -22,6 +22,7 @@ const stats = z.record(z.string().max(64), z.number().positive().max(1e9));
 export const config = z.object({
   caps: z.array(count).length(3),
   reserve: count,
+  monsterPct: z.number().int().min(0).max(100).optional(),
   selected: z
     .array(z.string())
     .max(250)
@@ -162,7 +163,10 @@ export function inStock(book: Book, id: string): boolean {
 export function planMarch(b: Book) {
   const p = b.plan;
   return resources.map((label, pool) => {
-    const budget = Math.max(0, p.caps[pool] - (pool === 0 ? p.reserve : 0));
+    const budget =
+      pool === 1
+        ? Math.floor((p.caps[1] * (p.monsterPct ?? 100)) / 100)
+        : Math.max(0, p.caps[pool] - (pool === 0 ? p.reserve : 0));
     const rows: Row[] = catalog
       .filter(
         (u) => u.pool === pool && p.selected.includes(u.id) && inStock(b, u.id),
@@ -210,4 +214,32 @@ export function planMarch(b: Book) {
       ),
     };
   });
+}
+
+// Utgå från två faktiska lagernivåer, även om en mellannivå saknas.
+export function topTiers(book: Book) {
+  const stock = catalog.filter((u) => inStock(book, u.id));
+  const levels = [
+    ...new Set(
+      stock.filter((u) => u.group.startsWith("G ")).map((u) => u.level),
+    ),
+  ]
+    .sort((a, b) => b - a)
+    .slice(0, 2);
+  const selected = stock
+    .filter(
+      (u) =>
+        u.pool === 2 || (!u.group.startsWith("E ") && levels.includes(u.level)),
+    )
+    .map((u) => u.id);
+  return { levels, selected };
+}
+
+// Sortering påverkar bara presentationen och urklippet.
+export function sortRows(rows: Row[], byType: boolean) {
+  return byType
+    ? [...rows].sort(
+        (a, b) => a.group.localeCompare(b.group) || b.level - a.level,
+      )
+    : rows;
 }
