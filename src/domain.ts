@@ -97,7 +97,6 @@ export function example() {
 
 export type Row = Unit & {
   max: number;
-  known: boolean;
   power: number;
   health: number;
   qty: number;
@@ -153,23 +152,29 @@ function allocate(rows: Row[], budget: number, p: Config): Allocation {
   }
   return { rows: result, used: budget - left };
 }
+// Urval från en gammal profil eller länk är aldrig ett lagersaldo.
+// Kontrollera aktuellt lager innan grupperna får dela på kapaciteten.
+export function inStock(book: Book, id: string): boolean {
+  const count = book.stock[id];
+  return Number.isSafeInteger(count) && count > 0;
+}
+
 export function planMarch(b: Book) {
   const p = b.plan;
   return resources.map((label, pool) => {
     const budget = Math.max(0, p.caps[pool] - (pool === 0 ? p.reserve : 0));
     const rows: Row[] = catalog
-      .filter((u) => u.pool === pool && p.selected.includes(u.id))
+      .filter(
+        (u) => u.pool === pool && p.selected.includes(u.id) && inStock(b, u.id),
+      )
       .map((u) => ({
         ...u,
-        known: b.stock[u.id] != null,
-        max:
-          b.stock[u.id] == null
-            ? budget
-            : Math.floor((b.stock[u.id] * p.risk) / 100),
+        max: Math.floor((b.stock[u.id] * p.risk) / 100),
         power: b.strength[u.id] ?? u.strength,
         health: b.hp[u.id] ?? 0,
         qty: 0,
-      }));
+      }))
+      .filter((row) => row.max > 0);
     const queues = groups
       .map((group) =>
         rows

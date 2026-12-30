@@ -187,8 +187,8 @@ export function Inventory({
       </select>
       <p>
         {t(
-          "Blank stock is unknown. Enter 0 if unavailable. Use effective stats per unit.",
-          "Tomt lager är okänt. Ange 0 om enheten saknas. Använd effektiva värden per enhet.",
+          "Blank or zero stock excludes the unit from the march. Use effective stats per unit.",
+          "Tomt fält eller 0 gör att truppen utesluts från marschen. Använd effektiva värden per enhet.",
         )}
       </p>
       <div className="inventory head">

@@ -7,6 +7,7 @@ import {
   catalog,
   groups,
   planMarch,
+  inStock,
   resources,
   type Config,
   type Book,
@@ -33,8 +34,11 @@ export function Planner({
     plan = plans[pool],
     rows = plan.rows,
     chosen = rows.find((r) => r.id === focus) ?? rows.find((r) => r.qty > 0);
+  const available = catalog.filter(
+    (u) => u.pool === pool && inStock(book, u.id),
+  );
   const local = groups
-    .filter((g) => catalog.some((u) => u.group === g && u.pool === pool))
+    .filter((g) => available.some((u) => u.group === g))
     .sort((a, b) => Number(b.startsWith("G ")) - Number(a.startsWith("G ")));
   const order = Array.from(new Set(rows.map((r) => r.group)));
   const missingHP = p.strategy === "protect" && rows.some((r) => !r.health);
@@ -59,15 +63,7 @@ export function Planner({
               a.label + " " + a.used + "/" + a.budget,
               ...a.rows
                 .filter((r) => r.qty)
-                .map(
-                  (r) =>
-                    r.tier +
-                    " " +
-                    unitName(r) +
-                    " × " +
-                    r.qty +
-                    (!r.known ? " (?)" : ""),
-                ),
+                .map((r) => r.tier + " " + unitName(r) + " × " + r.qty),
             ]),
         ]
           .filter(Boolean)
@@ -139,12 +135,31 @@ export function Planner({
           <h3>{t("Choose troops", "Välj trupper")}</h3>
           <p>
             {t(
-              "Tap tiers to include them. Enter available units on the lowest tier.",
-              "Tryck på nivåerna du vill ta med. Ange hur många du har på lägsta nivån.",
+              "Only units in stock are shown. Add more in My army.",
+              "Här visas bara trupper med positivt saldo. Lägg till fler i Mitt lager.",
             )}
           </p>
+          {available.length > 0 && (
+            <button
+              className="fill"
+              onClick={() => {
+                const outside = p.selected.filter((id) =>
+                  catalog.some((u) => u.id === id && u.pool !== pool),
+                );
+                change({
+                  selected: available.every((u) => p.selected.includes(u.id))
+                    ? outside
+                    : [...outside, ...available.map((u) => u.id)],
+                });
+              }}
+            >
+              {available.every((u) => p.selected.includes(u.id))
+                ? t("Deselect all", "Avmarkera alla")
+                : t("Select all in stock", "Välj alla i lager")}
+            </button>
+          )}
           {local.map((g) => {
-            const units = catalog.filter((u) => u.group === g).reverse(),
+            const units = available.filter((u) => u.group === g).reverse(),
               selected = units.filter((u) => p.selected.includes(u.id));
             return (
               <details
@@ -288,11 +303,26 @@ export function Planner({
               </small>
             </div>
           </div>
-          {!plan.budget ? (
+          {!available.length ? (
+            <p className="alert">
+              {t(
+                "No stock recorded here. Import or enter amounts in My army.",
+                "Inga trupper i lager här. Importera eller ange antal i Mitt lager.",
+              )}
+            </p>
+          ) : !plan.budget ? (
             <p className="alert">
               {t(
                 "Enter capacity above the reserve.",
                 "Ange ett tak högre än reserven.",
+              )}
+            </p>
+          ) : !rows.length &&
+            available.some((u) => p.selected.includes(u.id)) ? (
+            <p>
+              {t(
+                "Increase the stock percentage to allow at least one unit.",
+                "Höj lagerandelen för att få med minst en enhet.",
               )}
             </p>
           ) : !rows.length ? (
@@ -310,33 +340,30 @@ export function Planner({
               )}
             </p>
           ) : null}
-          {rows.some((r) => !r.known) && (
-            <p className="alert">
-              {t(
-                "Estimated · ? means unknown stock. Check before sending.",
-                "Förslag · ? betyder okänt lager. Kontrollera innan du skickar.",
-              )}
-            </p>
-          )}
           {rows.some((r) => !r.qty) && !!plan.budget && !missingHP && (
             <p>
               {t(
-                "Zero rows can mean stock or space is insufficient. Remove empty tiers.",
-                "Nollrader kan bero på för lite lager eller utrymme. Avmarkera tomma nivåer.",
+                "Some stacks do not fit. Check capacity and selected tiers.",
+                "Alla stackar ryms inte. Kontrollera kapacitet och valda nivåer.",
               )}
             </p>
           )}
-          <p>
-            {t(
-              "Tap a unit to see how its count was calculated.",
-              "Tryck på en trupp för att se uträkningen.",
-            )}
-          </p>
-          <div className="line head">
-            <span>{t("Unit", "Enhet")}</span>
-            <span>{t("Stock", "Lager")}</span>
-            <span>{t("Send", "Ta med")}</span>
-          </div>
+          {rows.length > 0 && (
+            <>
+              {" "}
+              <p>
+                {t(
+                  "Tap a unit to see how its count was calculated.",
+                  "Tryck på en trupp för att se uträkningen.",
+                )}
+              </p>
+              <div className="line head">
+                <span>{t("Unit", "Enhet")}</span>
+                <span>{t("Stock", "Lager")}</span>
+                <span>{t("Send", "Ta med")}</span>
+              </div>
+            </>
+          )}{" "}
           {rows.map((r) => (
             <Fragment key={r.id}>
               <button
@@ -345,7 +372,7 @@ export function Planner({
                 className={"line " + (focus === r.id ? "chosen" : "")}
               >
                 <UnitLabel unit={r} />
-                <span>{r.known ? fmt(book.stock[r.id]) : "?"}</span>
+                <span>{fmt(book.stock[r.id])}</span>
                 <b>
                   {fmt(r.qty)} <ChevronDown size={13} />
                 </b>

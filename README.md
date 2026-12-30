@@ -17,7 +17,7 @@ I PowerShell kan du skriva npm.cmd. Öppna http://localhost:8080 och välj Testa
 ## Första marschen
 
 1. Välj Leadership, Dominance eller Authority och ange max. Varje mätare visar ett eget tak efter eventuell reservation.
-2. Ange antal på lägsta valda nivån eller importera Best Troops under Mitt lager. Frågetecken betyder att lagret antas räcka. Skriv 0 för ett tomt lager. För att utesluta en nivå avmarkerar du den i marschplanen.
+2. Ange antal per nivå eller importera Best Troops under Mitt lager. Endast registrerade positiva saldon kan väljas i v2. Sparade profiler och länkar kontrolleras mot aktuellt lager.
 3. Klicka på en rad för att se uträkningen. Kopiera marschen som text eller dela en inställningslänk. Länken innehåller val, kapaciteter, Captain och Epic. Lager, HP, egen Strength och rapporter ingår inte. Mottagaren får sin egen beräkning.
 4. Spara en profil för varje kapten och Epic. Registrera utfall i Stridsrapporter. Översikt grupperar rapporter med samma målnamn.
 5. Exportera en JSON-kopia i Profiler före byte av enhet eller domän. Förvara filen privat.
@@ -40,7 +40,7 @@ I PowerShell kan du skriva npm.cmd. Öppna http://localhost:8080 och välj Testa
 
 ## Regler och begränsningar
 
-- Balanserad utgår från lägsta valda nivå i varje grupp. Antalet avrundas nedåt från samma Strength-mål. Binärsökning väljer största basantal som ryms. En tom vald nivå stoppar gruppen.
+- Balanserad utgår från lägsta valda nivå i varje grupp. Antalet avrundas nedåt från samma Strength-mål. Binärsökning väljer största basantal som ryms. Nivåer utan disponibla trupper hoppas över före fördelning.
 - Skydda högre nivåer kräver egna faktiska HP per enhet inklusive bonusar. Varje nästa rad får högst föregående HP dividerat med 1 + marginalen. Vid lika nivå sorteras raderna efter Strength. Detta är en modell, inte en garanti för förlustordningen.
 - Styrka per poäng är en girig uppskattning per grupp. Den tar inte hänsyn till motståndarens bonusar eller slagordning och garanterar inget optimum.
 - En prioriterad grupp fylls först. Resten delar återstående kapacitet med hänsyn till begränsat lager. Heltalsavrundning kan lämna utrymme. Risk gäller den andel av känt lager som får skickas.

@@ -428,8 +428,8 @@ function Shell({ switchLang }: { switchLang: () => void }) {
               [
                 t("2. Add stock", "2. Fyll i lager"),
                 t(
-                  "Use My army for screenshots or manual entry. Unknown stock is assumed sufficient. A zero stops a balanced group. Deselect missing tiers.",
-                  "Använd Mitt lager för skärmbilder eller manuell inmatning. Okänt saldo antas räcka. Noll stoppar en balanserad grupp. Avmarkera nivåer som saknas.",
+                  "Use My army for screenshots or manual entry. Blank and zero balances are excluded automatically.",
+                  "Använd Mitt lager för skärmbilder eller manuell inmatning. Tomma saldon och nollor utesluts automatiskt.",
                 ),
               ],
               [
