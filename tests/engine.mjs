@@ -109,3 +109,24 @@ test("v1 och v2 använder samma truppkostnader och nivåer", async () => {
     JSON.parse(fs.readFileSync("src/units.json", "utf8")),
   );
 });
+
+test("Enhetsnamn följer spelets nivåer och motsvarar bildimporten", async () => {
+  const { unitName } = await import("../src/unitNames.ts");
+  const fs = await import("node:fs"),
+    vm = await import("node:vm");
+  const read = vm.runInNewContext(
+    fs.readFileSync("public/best.js", "utf8") + "\ninGameName",
+  );
+  for (const u of catalog) {
+    assert.equal(
+      unitName(u)
+        .replace(/ [IVX]+$/, "")
+        .toLowerCase(),
+      read(u.group, [u.level, u.name]).toLowerCase(),
+    );
+  }
+  assert.equal(
+    unitName(catalog.find((u) => u.group === "G Flying" && u.level === 6)),
+    "Battle Griffin VI",
+  );
+});

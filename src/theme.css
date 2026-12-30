@@ -397,3 +397,136 @@ hr {
     font-size: 23px;
   }
 }
+
+/* Namn och vapensymbol fungerar även utan nivåfärger. */
+.crest {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #33443f;
+  color: #c5eadc;
+}
+.crest.Mounted {
+  background: #463722;
+  color: #ffcf80;
+}
+.crest.Ranged {
+  background: #1b4439;
+  color: #91e2bc;
+}
+.crest.Flying {
+  background: #38314d;
+  color: #d9b8ff;
+}
+.crest.Melee {
+  background: #283d50;
+  color: #9bccff;
+}
+.troop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  text-align: left;
+}
+.troop-name {
+  font-weight: 620;
+  line-height: 1.35;
+  font-size: 15px;
+}
+.troop-name small {
+  font-size: 12px;
+  margin-top: 4px;
+}
+.troop-name em {
+  font-size: 11px;
+  padding: 2px 6px;
+  font-weight: 650;
+}
+em[data-level="3"] {
+  background: #204561;
+  color: #bce6ff;
+}
+em[data-level="4"],
+em[data-level="5"] {
+  background: #45315b;
+  color: #efd7ff;
+}
+em[data-level="6"],
+em[data-level="7"] {
+  background: #612e2a;
+  color: #ffcec0;
+}
+em[data-level="8"],
+em[data-level="9"] {
+  background: #544225;
+  color: #ffe09f;
+}
+.line {
+  grid-template-columns: minmax(0, 1fr) 19% 23%;
+}
+.line[aria-expanded="true"] svg:last-child:not(.crest svg) {
+  transform: rotate(180deg);
+}
+.line + .why {
+  margin: 0 0 8px;
+  border-radius: 0 0 10px 10px;
+}
+summary {
+  gap: 7px;
+  flex-wrap: nowrap;
+  font-size: 14px;
+}
+summary .crest {
+  width: 29px;
+  height: 29px;
+}
+.inventory {
+  grid-template-columns: 2fr repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 540px) {
+  .troop {
+    gap: 6px;
+  }
+  .troop-name {
+    font-size: 13px;
+  }
+  .troop-name small {
+    font-size: 11px;
+  }
+  .crest {
+    width: 27px;
+    height: 30px;
+  }
+  .crest svg {
+    width: 17px;
+  }
+  .inventory .crest {
+    display: none;
+  }
+  .inventory .troop small {
+    font-size: 0;
+  }
+  .line {
+    grid-template-columns: minmax(0, 1fr) 19% 24%;
+    gap: 4px;
+  }
+  .line b {
+    font-size: 14px;
+  }
+  .line b svg {
+    display: none;
+  }
+  .line span:nth-child(2) {
+    font-size: 12px;
+  }
+  .inventory {
+    gap: 4px;
+  }
+  .inventory.head {
+    letter-spacing: 0;
+  }
+}

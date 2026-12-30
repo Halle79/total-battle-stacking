@@ -1,3 +1,5 @@
+import { UnitLabel } from "./UnitLabel.tsx";
+import { unitName, groupName } from "./unitNames.ts";
 import { useEffect, useRef, useState } from "react";
 import { Upload, Undo2 } from "lucide-react";
 import { catalog, groups, type Book } from "./domain.ts";
@@ -146,7 +148,7 @@ export function Inventory({
             <option value="">—</option>
             {catalog.map((u) => (
               <option key={u.id} value={u.id}>
-                {u.tier} {u.name}
+                {u.tier} {unitName(u)}
               </option>
             ))}
           </select>
@@ -178,7 +180,9 @@ export function Inventory({
         onChange={(e) => setGroup(e.target.value)}
       >
         {groups.map((g) => (
-          <option key={g}>{g}</option>
+          <option key={g} value={g}>
+            {groupName(g)}
+          </option>
         ))}
       </select>
       <p>
@@ -197,13 +201,11 @@ export function Inventory({
         .filter((u) => u.group === group)
         .map((u) => (
           <div className="inventory" key={u.id}>
-            <span>
-              {u.tier} {u.name}
-            </span>
+            <UnitLabel unit={u} />
             {(["stock", "strength", "hp"] as const).map((key) => (
               <Amount
                 key={key}
-                label={u.id + " " + key}
+                label={unitName(u) + " " + key}
                 value={
                   book[key][u.id] ??
                   (key === "strength" ? u.strength : undefined)

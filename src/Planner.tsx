@@ -1,3 +1,6 @@
+import { Fragment } from "react";
+import { UnitLabel, UnitIcon } from "./UnitLabel.tsx";
+import { unitName, groupName } from "./unitNames.ts";
 import { useState } from "react";
 import { ChevronDown, Copy, Share2, ArrowRight } from "lucide-react";
 import {
@@ -60,7 +63,7 @@ export function Planner({
                   (r) =>
                     r.tier +
                     " " +
-                    r.name +
+                    unitName(r) +
                     " × " +
                     r.qty +
                     (!r.known ? " (?)" : ""),
@@ -149,14 +152,16 @@ export function Planner({
                 open={(selected.length > 0 && g.startsWith("G ")) || undefined}
               >
                 <summary>
-                  {g} <small>{selected.length || "+"}</small>
+                  <UnitIcon group={g} />
+                  {groupName(g)} <small>{selected.length || "–"}</small>
                 </summary>
                 <div className="chips">
                   {units.map((u) => (
                     <button
                       key={u.id}
                       aria-pressed={p.selected.includes(u.id)}
-                      title={u.name}
+                      title={unitName(u)}
+                      aria-label={u.tier + " " + unitName(u)}
                       onClick={() =>
                         change({
                           selected: p.selected.includes(u.id)
@@ -173,9 +178,9 @@ export function Planner({
                 {selected.length > 0 && pool !== 2 && (
                   <label>
                     {t("Available", "Tillgängliga")} {selected[0].tier} ·{" "}
-                    {selected[0].name}
+                    {unitName(selected[0])}
                     <Amount
-                      label={selected[0].tier + " " + selected[0].name}
+                      label={selected[0].tier + " " + unitName(selected[0])}
                       value={book.stock[selected[0].id]}
                       onChange={(v) => {
                         const stock = { ...book.stock };
@@ -197,7 +202,9 @@ export function Planner({
             >
               <option value="">{t("Split equally", "Dela lika")}</option>
               {order.map((g) => (
-                <option key={g}>{g}</option>
+                <option key={g} value={g}>
+                  {groupName(g)}
+                </option>
               ))}
             </select>
           </label>
@@ -319,68 +326,72 @@ export function Planner({
               )}
             </p>
           )}
+          <p>
+            {t(
+              "Tap a unit to see how its count was calculated.",
+              "Tryck på en trupp för att se uträkningen.",
+            )}
+          </p>
           <div className="line head">
             <span>{t("Unit", "Enhet")}</span>
             <span>{t("Stock", "Lager")}</span>
             <span>{t("Send", "Ta med")}</span>
           </div>
           {rows.map((r) => (
-            <button
-              key={r.id}
-              onClick={() => select(r.id)}
-              className={"line " + (chosen?.id === r.id ? "chosen" : "")}
-            >
-              <span>
-                <em>{r.tier}</em>
-                {r.name}
-              </span>
-              <span>{r.known ? fmt(book.stock[r.id]) : "?"}</span>
-              <b>
-                {fmt(r.qty)} <ChevronDown size={13} />
-              </b>
-            </button>
+            <Fragment key={r.id}>
+              <button
+                aria-expanded={focus === r.id}
+                onClick={() => select(focus === r.id ? "" : r.id)}
+                className={"line " + (focus === r.id ? "chosen" : "")}
+              >
+                <UnitLabel unit={r} />
+                <span>{r.known ? fmt(book.stock[r.id]) : "?"}</span>
+                <b>
+                  {fmt(r.qty)} <ChevronDown size={13} />
+                </b>
+              </button>
+              {chosen && focus === r.id && (
+                <div className="why">
+                  <strong>
+                    {t("Why", "Varför")} {fmt(chosen.qty)} {unitName(chosen)}?
+                  </strong>
+                  <p>
+                    {p.strategy === "balanced"
+                      ? t(
+                          "Each tier aims for the same total Strength within this group.",
+                          "Varje nivå siktar på samma totala Strength inom gruppen.",
+                        )
+                      : p.strategy === "protect"
+                        ? t(
+                            "Higher rows are capped by the previous stack’s HP. This does not predict actual losses.",
+                            "Högre nivåer begränsas av föregående stacks HP. Faktiska förluster kan skilja sig.",
+                          )
+                        : t(
+                            "Higher Strength per point is filled first within each group. Not a damage forecast.",
+                            "Högst Strength per poäng fylls först inom varje grupp. Skada beräknas inte.",
+                          )}
+                  </p>
+                  {p.strategy === "balanced" &&
+                    (() => {
+                      const base = rows
+                        .filter((r) => r.group === chosen.group)
+                        .at(-1)!;
+                      return (
+                        <p>
+                          {fmt(base.qty)} × {fmt(base.power)} ÷{" "}
+                          {fmt(chosen.power)} ≈ {fmt(chosen.qty)} ·{" "}
+                          {t("rounded down", "avrundat nedåt")}
+                        </p>
+                      );
+                    })()}
+                  <b>
+                    {fmt(chosen.qty)} × {chosen.cost} ={" "}
+                    {fmt(chosen.qty * chosen.cost)} {plan.label}
+                  </b>
+                </div>
+              )}
+            </Fragment>
           ))}
-          {chosen && (
-            <div className="why">
-              <strong>
-                {t("Why", "Varför")} {fmt(chosen.qty)} {chosen.name}{" "}
-                {chosen.tier}?
-              </strong>
-              <p>
-                {p.strategy === "balanced"
-                  ? t(
-                      "Each tier aims for the same total Strength within this group.",
-                      "Varje nivå siktar på samma totala Strength inom gruppen.",
-                    )
-                  : p.strategy === "protect"
-                    ? t(
-                        "Higher rows are capped by the previous stack’s HP. This does not predict actual losses.",
-                        "Högre nivåer begränsas av föregående stacks HP. Faktiska förluster kan skilja sig.",
-                      )
-                    : t(
-                        "Higher Strength per point is filled first within each group. Not a damage forecast.",
-                        "Högst Strength per poäng fylls först inom varje grupp. Skada beräknas inte.",
-                      )}
-              </p>
-              {p.strategy === "balanced" &&
-                (() => {
-                  const base = rows
-                    .filter((r) => r.group === chosen.group)
-                    .at(-1)!;
-                  return (
-                    <p>
-                      {fmt(base.qty)} × {fmt(base.power)} ÷ {fmt(chosen.power)}{" "}
-                      ≈ {fmt(chosen.qty)} ·{" "}
-                      {t("rounded down", "avrundat nedåt")}
-                    </p>
-                  );
-                })()}
-              <b>
-                {fmt(chosen.qty)} × {chosen.cost} ={" "}
-                {fmt(chosen.qty * chosen.cost)} {plan.label}
-              </b>
-            </div>
-          )}
           <button className="fill" onClick={() => copy(true)}>
             <Share2 size={15} />
             {t("Copy settings link", "Kopiera inställningslänk")}
