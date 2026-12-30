@@ -41,6 +41,16 @@ export const config = z.object({
 export type Config = z.infer<typeof config>;
 export const schema = z.object({
   plan: config,
+  // Endast små lokala porträtt. Äldre säkerhetskopior saknar fältet.
+  portraits: z
+    .record(
+      z.string().max(64),
+      z
+        .string()
+        .max(4200)
+        .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/),
+    )
+    .default({}),
   stock: z.record(z.string().max(64), count),
   strength: stats,
   hp: stats,
@@ -62,6 +72,7 @@ export const schema = z.object({
 export type Book = z.infer<typeof schema>;
 export function initial(): Book {
   return {
+    portraits: {},
     stock: {},
     strength: {},
     hp: {},

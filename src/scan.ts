@@ -27,7 +27,20 @@ declare function readBest(
 function canvas(width: number, height: number) {
   return Object.assign(document.createElement("canvas"), { width, height });
 }
-export type Scan = { id: string; value: string; safe: boolean; image: string };
+// Best Troops normaliseras till 694 px. Behåll bara porträttet till vänster.
+function thumbnail(row: HTMLCanvasElement) {
+  const tile = canvas(72, 72);
+  tile.getContext("2d")!.drawImage(row, 14, 7, 120, 120, 0, 0, 72, 72);
+  const image = tile.toDataURL("image/jpeg", 0.76);
+  return image.length <= 4200 ? image : undefined;
+}
+export type Scan = {
+  portrait?: string;
+  id: string;
+  value: string;
+  safe: boolean;
+  image: string;
+};
 export async function inspect(files: File[]) {
   if (
     files.length > 10 ||
@@ -90,6 +103,7 @@ export async function inspect(files: File[]) {
             };
         entries.push({
           ...result,
+          portrait: best.length ? thumbnail(row.preview) : undefined,
           image: row.preview.toDataURL("image/jpeg", 0.88),
         });
       }

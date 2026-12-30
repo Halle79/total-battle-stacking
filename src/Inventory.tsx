@@ -1,8 +1,8 @@
-import { UnitLabel } from "./UnitLabel.tsx";
-import { unitName, groupName } from "./unitNames.ts";
+import { ArmyGrid } from "./ArmyGrid.tsx";
+import { unitName } from "./unitNames.ts";
 import { useEffect, useRef, useState } from "react";
 import { Upload, Undo2 } from "lucide-react";
-import { catalog, groups, type Book } from "./domain.ts";
+import { catalog, type Book } from "./domain.ts";
 import { inspect, type Scan } from "./scan.ts";
 import { Amount, useText } from "./ui.tsx";
 
@@ -14,11 +14,11 @@ export function Inventory({
   edit: (v: Partial<Book>) => void;
 }) {
   const t = useText(),
-    [group, setGroup] = useState("G Mounted"),
+    [revision, reset] = useState(0),
     [pending, setPending] = useState<Scan[]>([]),
     [busy, setBusy] = useState(false),
     [message, notify] = useState(""),
-    [previous, setPrevious] = useState<Book["stock"]>();
+    [previous, setPrevious] = useState<Pick<Book, "stock" | "portraits">>();
   // Ett avslutat bildjobb får inte skriva över nya ändringar efter byte av sida.
   const active = useRef(true);
   useEffect(
@@ -46,7 +46,8 @@ export function Inventory({
     try {
       const all = await inspect(files);
       if (!active.current) return;
-      const stock = { ...book.stock },
+      const portraits = { ...book.portraits },
+        stock = { ...book.stock },
         review: Scan[] = [];
       const seen = new Set<string>();
       for (const line of all) {
@@ -60,12 +61,13 @@ export function Inventory({
           continue;
         }
         stock[line.id] = Number(line.value);
+        if (line.portrait) portraits[line.id] = line.portrait;
         seen.add(line.id);
       }
       if (seen.size) {
-        setPrevious(book.stock);
-        edit({ stock });
-        setGroup(catalog.find((u) => seen.has(u.id))!.group);
+        setPrevious({ stock: book.stock, portraits: book.portraits });
+        edit({ stock, portraits });
+        reset((n) => n + 1);
       }
       setPending(review);
       notify(
@@ -114,15 +116,15 @@ export function Inventory({
       </div>
       <p>
         {t(
-          "Best Troops updates clear matches automatically. Check uncertain rows and Start march images below. Up to 10 images, 12 MB each. Processed on this device.",
-          "Best Troops uppdaterar tydliga träffar automatiskt. Granska osäkra träffar och Start march nedan. Högst 10 bilder, 12 MB per bild. Behandlas på enheten.",
+          "Best Troops updates clear matches automatically. Check uncertain rows and Start march images below. Up to 10 images, 12 MB each. Portraits from Best Troops are saved locally.",
+          "Best Troops uppdaterar tydliga träffar automatiskt. Granska osäkra träffar och Start march nedan. Högst 10 bilder, 12 MB per bild. Porträtt från Best Troops sparas lokalt.",
         )}
       </p>
       <strong role="status">{message}</strong>
       {previous && (
         <button
           onClick={() => {
-            edit({ stock: previous });
+            edit(previous);
             setPrevious(undefined);
             notify("");
           }}
@@ -166,7 +168,14 @@ export function Inventory({
           <button
             disabled={!r.id || !r.value}
             onClick={() => {
-              update("stock", r.id, +r.value);
+              edit({
+                stock: { ...book.stock, [r.id]: +r.value },
+                portraits: r.portrait
+                  ? { ...book.portraits, [r.id]: r.portrait }
+                  : book.portraits,
+              });
+              setPrevious(undefined);
+              reset((n) => n + 1);
               setPending(pending.filter((_, j) => i !== j));
             }}
           >
@@ -174,47 +183,9 @@ export function Inventory({
           </button>
         </div>
       ))}
-      <select
-        aria-label="Group"
-        value={group}
-        onChange={(e) => setGroup(e.target.value)}
-      >
-        {groups.map((g) => (
-          <option key={g} value={g}>
-            {groupName(g)}
-          </option>
-        ))}
-      </select>
-      <p>
-        {t(
-          "Blank or zero stock excludes the unit from the march. Use effective stats per unit.",
-          "Tomt fält eller 0 gör att truppen utesluts från marschen. Använd effektiva värden per enhet.",
-        )}
-      </p>
-      <div className="inventory head">
-        <span>{t("Unit", "Trupp")}</span>
-        <span>{t("Stock", "Antal")}</span>
-        <span>Strength</span>
-        <span>HP</span>
-      </div>
-      {catalog
-        .filter((u) => u.group === group)
-        .map((u) => (
-          <div className="inventory" key={u.id}>
-            <UnitLabel unit={u} />
-            {(["stock", "strength", "hp"] as const).map((key) => (
-              <Amount
-                key={key}
-                label={unitName(u) + " " + key}
-                value={
-                  book[key][u.id] ??
-                  (key === "strength" ? u.strength : undefined)
-                }
-                onChange={(v) => update(key, u.id, v)}
-              />
-            ))}
-          </div>
-        ))}
+      <fieldset className="roster" disabled={busy}>
+        <ArmyGrid key={revision} book={book} update={update} />
+      </fieldset>
     </div>
   );
 }

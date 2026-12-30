@@ -58,3 +58,15 @@ GitHub Actions testar bygget på push och pull request. Den publicerar ingenting
 Inga konton finns i denna beta. Webbläsarens lagring är lokal och läsbar för andra som använder samma profil. Stäng av offentlig åtkomst i Azure eller konfigurera App Service Authentication för privat test. Lägg aldrig hemligheter i public/, VITE-variabler, källkod eller inställningslänkar. Servern skickar säkerhetsrubriker i produktionsläget. Kör HTTPS i Azure. Testa OCR efter varje ändring av CSP.
 
 För framtida användarkonton rekommenderas en OpenID Connect-leverantör och ett separat ASP.NET Core-API med servervaliderad identitet, ägarkontroll per resurs och databas. Ersätt lagringsadaptern med en asynkron klient. Begär aktivt val innan ett lokalt lager förs över till ett konto. Behåll gästanvändning, export och möjlighet att radera konto. Ingen autentisering, fjärrlagring eller åtkomstkontroll simuleras i betan.
+
+### Mitt lager
+
+Hela armén visar alla trupper med positivt saldo, grupperade per typ och nivå.
+Välj en kategori eller en specifik typ för att filtrera. Avmarkera ”Visa endast
+trupper i lager” för att registrera en ny nivå. Tryck på kortet för att ändra
+antal, Strength eller HP. Totalsummorna överst gäller alltid hela lagret.
+
+Vid import av Best Troops sparas en liten JPEG per identifierad trupp i samma
+lokala lager som antalet. Porträtten följer med i JSON-säkerhetskopior men
+inte i inställningslänkar. Äldre saldon och Start march använder typikoner
+tills en bild från Best Troops har importerats.

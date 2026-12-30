@@ -227,3 +227,32 @@ test("Förslag och separat Dominance-tak även i äldre profiler", () => {
     assert.ok(plans[1].used <= plans[1].budget);
   }
 });
+
+import { armyGroups } from "../src/army.ts";
+test("My army – Riders G3–5, ny G6, tomma kort och filter", () => {
+  const b = initial();
+  const riders = catalog.filter((u) => u.group === "G Mounted");
+  const levels = () =>
+    armyGroups(b, "G Mounted", true)[0].units.map((u) => u.level);
+  for (const u of riders) b.stock[u.id] = u.level >= 3 && u.level <= 5 ? 10 : 0;
+  assert.deepEqual(levels(), [3, 4, 5]);
+  const id = riders.find((u) => u.level === 6).id;
+  b.stock[id] = 12;
+  assert.deepEqual(levels(), [3, 4, 5, 6]);
+  assert.equal(armyGroups(b, "G", true)[0].count, 42);
+  assert.equal(armyGroups(b, "M", true).length, 0);
+  assert.equal(
+    armyGroups(b, "", false).flatMap((g) => g.units).length,
+    catalog.length,
+  );
+  delete b.stock[id];
+  assert.equal(armyGroups(b, "", true, id)[0].units.length, 4);
+  assert.deepEqual(levels(), [3, 4, 5]);
+});
+test("Gamla lager fungerar och porträtt tillåter inte externa länkar", () => {
+  const b = example();
+  delete b.portraits;
+  assert.deepEqual(schema.parse(b).portraits, {});
+  b.portraits = { "G Mounted:3": "https://example.com/image.jpg" };
+  assert.equal(schema.safeParse(b).success, false);
+});

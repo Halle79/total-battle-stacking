@@ -600,3 +600,103 @@ summary .crest {
     flex-wrap: wrap;
   }
 }
+.armyTotals,
+.armyGrid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  margin: 20px 0;
+}
+.armyTotals button {
+  display: block;
+  text-align: left;
+  padding: 12px;
+}
+.armyTotals strong {
+  font-size: 21px;
+}
+.armyTotals button[aria-pressed="true"] {
+  border-color: var(--leaf);
+  background: #223c33;
+  color: var(--leaf);
+}
+.armyFilter select {
+  max-width: 320px;
+}
+.armyFilter label,
+.armyHeading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.armyFilter input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--leaf);
+  margin: 0;
+}
+.armyHeading {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.armyHeading strong {
+  margin-left: auto;
+  color: var(--leaf);
+}
+.armyGrid {
+  grid-template-columns: repeat(auto-fill, minmax(min(235px, 100%), 1fr));
+  align-items: start;
+  margin-top: 12px;
+}
+.armyCard button {
+  width: 100%;
+  text-align: left;
+}
+.armyCard > button {
+  min-height: 100px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.armyCard img,
+.armyCard .crest {
+  width: 62px;
+  height: 62px;
+  flex: none;
+  border-radius: 10px;
+}
+.armyCard .crest svg {
+  width: 32px;
+  height: 32px;
+}
+.armyCard strong {
+  display: block;
+  color: var(--gold);
+  font-size: 23px;
+  margin-top: 4px;
+}
+.cardFields {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.cardFields label {
+  display: block;
+  margin-bottom: 8px;
+}
+@media (max-width: 540px) {
+  .armyTotals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .armyTotals small {
+    font-size: 12px;
+  }
+  .armyTotals strong {
+    font-size: 18px;
+  }
+}
+.roster {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
