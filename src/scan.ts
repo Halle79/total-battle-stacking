@@ -1,3 +1,4 @@
+import { cityCards, type CityItem } from "./city.ts";
 import { catalog } from "./domain.ts";
 // Adapter till v1:s lokala OCR. Best Troops behöver inga externa API-anrop.
 type Picture = { preview: HTMLCanvasElement; read: HTMLCanvasElement };
@@ -51,32 +52,81 @@ export async function inspect(files: File[]) {
     )
   )
     throw Error();
-  if (typeof Tesseract === "undefined")
-    await new Promise<void>((ok, fail) => {
-      const script = document.createElement("script");
-      script.src = "/ocr/tesseract.min.js";
-      script.onload = () => ok();
-      script.onerror = fail;
-      document.head.append(script);
+  async function worker() {
+    if (typeof Tesseract === "undefined")
+      await new Promise<void>((ok, fail) => {
+        const script = document.createElement("script");
+        script.src = "/ocr/tesseract.min.js";
+        script.onload = () => ok();
+        script.onerror = fail;
+        document.head.append(script);
+      });
+    const dir = location.origin + "/ocr/";
+    return Tesseract.createWorker("eng", 1, {
+      workerBlobURL: false,
+      workerPath: dir + "worker.min.js",
+      corePath: dir + "core.js",
+      langPath: dir,
+      gzip: false,
+      cacheMethod: "none",
     });
-  const dir = location.origin + "/ocr/";
-  const w = await Tesseract.createWorker("eng", 1, {
-    workerBlobURL: false,
-    workerPath: dir + "worker.min.js",
-    corePath: dir + "core.js",
-    langPath: dir,
-    gzip: false,
-    cacheMethod: "none",
-  });
-  const entries: Scan[] = [];
+  }
+  let w: WorkerAPI | undefined;
+  const entries: Scan[] = [],
+    city: CityItem[] = [];
+  const seen = new Set<string>();
   try {
-    for (const file of files) {
+    for (const [index, file] of files.entries()) {
+      const hash = crypto.subtle
+        ? String(
+            new Uint8Array(
+              await crypto.subtle.digest("SHA-256", await file.arrayBuffer()),
+            ),
+          )
+        : String(index);
+      if (seen.has(hash)) continue;
+      seen.add(hash);
       const bitmap = await createImageBitmap(file);
       const height = Math.round((694 * bitmap.height) / bitmap.width);
       if (height > 6000 || bitmap.width * bitmap.height > 32000000) {
         bitmap.close();
         throw Error();
       }
+      // Två vanliga fyrkolumnsvyer, med och utan spelets sidokanter.
+      const width =
+        bitmap.width >= 660 && bitmap.width <= 720 ? bitmap.width : 694;
+      const frame = canvas(
+        width,
+        Math.round((bitmap.height * width) / bitmap.width),
+      );
+      const ctx = frame.getContext("2d")!;
+      ctx.drawImage(bitmap, 0, 0, width, frame.height);
+      const cards = cityCards(ctx.getImageData(0, 0, width, frame.height));
+      if (cards.length) {
+        for (const c of cards) {
+          const tile = canvas(136, 136);
+          tile
+            .getContext("2d")!
+            .drawImage(frame, c.x - 20, c.y - 20, 136, 136, 0, 0, 136, 136);
+          const thumb = canvas(72, 72);
+          thumb
+            .getContext("2d")!
+            .drawImage(tile, 12, 10, 112, 80, 0, 0, 72, 72);
+          const portrait = thumb.toDataURL("image/jpeg", 0.74);
+          city.push({
+            source: index + 1,
+            key: c.key,
+            tier: c.tier,
+            id: c.id ?? "",
+            value: c.value,
+            image: tile.toDataURL("image/jpeg", 0.9),
+            portrait: portrait.length <= 4200 ? portrait : undefined,
+          });
+        }
+        bitmap.close();
+        continue;
+      }
+      w ??= await worker();
       const img = canvas(694, height);
       img.getContext("2d")!.drawImage(bitmap, 0, 0, 694, height);
       bitmap.close();
@@ -108,8 +158,8 @@ export async function inspect(files: File[]) {
         });
       }
     }
-    return entries;
+    return { entries, city };
   } finally {
-    w.terminate();
+    w?.terminate();
   }
 }

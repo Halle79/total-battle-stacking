@@ -51,6 +51,9 @@ export const schema = z.object({
         .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/),
     )
     .default({}),
+  cityNames: z
+    .record(z.string().regex(/^[0-9]-[0-9a-g]{108}$/), z.string().max(64))
+    .default({}),
   stock: z.record(z.string().max(64), count),
   strength: stats,
   hp: stats,
@@ -72,6 +75,7 @@ export const schema = z.object({
 export type Book = z.infer<typeof schema>;
 export function initial(): Book {
   return {
+    cityNames: {},
     portraits: {},
     stock: {},
     strength: {},

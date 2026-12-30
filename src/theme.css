@@ -700,3 +700,41 @@ summary .crest {
   padding: 0;
   border: 0;
 }
+.cityGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.cityGrid > div {
+  background: var(--base);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  min-width: 0;
+}
+.cityGrid .unmatched {
+  border-color: var(--gold);
+}
+.cityGrid img {
+  width: 45%;
+  border-radius: 8px;
+  vertical-align: middle;
+}
+.cityGrid label {
+  width: 50%;
+  margin: 0 0 0 5%;
+  display: inline-block;
+  vertical-align: middle;
+}
+.cityGrid select {
+  font-size: 14px;
+  padding: 10px 4px;
+  margin: 10px 0;
+}
+.cityGrid small {
+  color: var(--leaf);
+}
+.cityGrid .unmatched small {
+  color: var(--gold);
+}

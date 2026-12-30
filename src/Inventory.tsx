@@ -1,3 +1,5 @@
+import { CityReview } from "./CityReview.tsx";
+import { similar, cityTotals, type CityItem } from "./city.ts";
 import { ArmyGrid } from "./ArmyGrid.tsx";
 import { unitName } from "./unitNames.ts";
 import { useEffect, useRef, useState } from "react";
@@ -15,10 +17,12 @@ export function Inventory({
 }) {
   const t = useText(),
     [revision, reset] = useState(0),
+    [cards, setCards] = useState<CityItem[]>([]),
     [pending, setPending] = useState<Scan[]>([]),
     [busy, setBusy] = useState(false),
     [message, notify] = useState(""),
-    [previous, setPrevious] = useState<Pick<Book, "stock" | "portraits">>();
+    [previous, setPrevious] =
+      useState<Pick<Book, "stock" | "portraits" | "cityNames">>();
   // Ett avslutat bildjobb får inte skriva över nya ändringar efter byte av sida.
   const active = useRef(true);
   useEffect(
@@ -44,8 +48,17 @@ export function Inventory({
     notify("");
     setPending([]);
     try {
-      const all = await inspect(files);
+      const { entries: all, city } = await inspect(files);
       if (!active.current) return;
+      setCards(
+        city.map((c) => {
+          const match = Object.keys(book.cityNames).find((k) =>
+            similar(k, c.key),
+          );
+          const id = match ? book.cityNames[match] : c.id;
+          return { ...c, id: catalog.some((u) => u.id === id) ? id : "" };
+        }),
+      );
       const portraits = { ...book.portraits },
         stock = { ...book.stock },
         review: Scan[] = [];
@@ -65,7 +78,11 @@ export function Inventory({
         seen.add(line.id);
       }
       if (seen.size) {
-        setPrevious({ stock: book.stock, portraits: book.portraits });
+        setPrevious({
+          stock: book.stock,
+          portraits: book.portraits,
+          cityNames: book.cityNames,
+        });
         edit({ stock, portraits });
         reset((n) => n + 1);
       }
@@ -78,7 +95,9 @@ export function Inventory({
                 " balances. Check the results.",
                 " saldon. Kontrollera resultatet.",
               )
-          : t("No full rows found.", "Inga hela rader hittades."),
+          : city.length
+            ? ""
+            : t("No full rows found.", "Inga hela rader hittades."),
       );
     } catch {
       notify(
@@ -102,7 +121,7 @@ export function Inventory({
             : t("Import screenshots", "Importera bilder")}
           <input
             hidden
-            disabled={busy}
+            disabled={busy || cards.length > 0}
             type="file"
             multiple
             accept="image/png,image/webp,image/jpeg"
@@ -116,8 +135,8 @@ export function Inventory({
       </div>
       <p>
         {t(
-          "Best Troops updates clear matches automatically. Check uncertain rows and Start march images below. Up to 10 images, 12 MB each. Portraits from Best Troops are saved locally.",
-          "Best Troops uppdaterar tydliga träffar automatiskt. Granska osäkra träffar och Start march nedan. Högst 10 bilder, 12 MB per bild. Porträtt från Best Troops sparas lokalt.",
+          "Review Troops in the City before saving. Best Troops updates clear matches automatically. Check uncertain rows and Start march images below. Up to 10 images, 12 MB each. Portraits from Best Troops are saved locally.",
+          "Granska Troops in the City före sparande. Best Troops uppdaterar tydliga träffar automatiskt. Granska osäkra träffar och Start march nedan. Högst 10 bilder, 12 MB per bild. Porträtt från Best Troops sparas lokalt.",
         )}
       </p>
       <strong role="status">{message}</strong>
@@ -132,6 +151,36 @@ export function Inventory({
           <Undo2 size={16} />
           {t("Undo", "Ångra")}
         </button>
+      )}
+      {cards.length > 0 && (
+        <CityReview
+          cards={cards}
+          close={() => setCards([])}
+          save={(items) => {
+            const stock = { ...book.stock },
+              portraits = { ...book.portraits },
+              cityNames = { ...book.cityNames };
+            const { totals } = cityTotals(items);
+            for (const [id, n] of totals) stock[id] = n;
+            for (const a of items) {
+              if (a.portrait) portraits[a.id] = a.portrait;
+              for (const k of Object.keys(cityNames))
+                if (similar(k, a.key)) delete cityNames[k];
+              cityNames[a.key] = a.id;
+            }
+            setPrevious({
+              stock: book.stock,
+              portraits: book.portraits,
+              cityNames: book.cityNames,
+            });
+            edit({ stock, portraits, cityNames });
+            reset((n) => n + 1);
+            setCards([]);
+            notify(
+              t("Updated balances", "Uppdaterade saldon") + " · " + totals.size,
+            );
+          }}
+        />
       )}
       {pending.map((r, i) => (
         <div className="review" key={i}>

@@ -256,3 +256,29 @@ test("Gamla lager fungerar och porträtt tillåter inte externa länkar", () => 
   b.portraits = { "G Mounted:3": "https://example.com/image.jpg" };
   assert.equal(schema.safeParse(b).success, false);
 });
+
+import { cityTotals, similar, cityCards } from "../src/city.ts";
+test("Stadsvy – tidsgrupper summeras bara inom en bild", () => {
+  const a = { id: "A Mercs:1", source: 1, value: "420" };
+  const b = { ...a, value: "320" };
+  const same = cityTotals([a, b]);
+  assert.equal(same.totals.get(a.id), 740);
+  assert.equal(same.conflicts.size, 0);
+  assert.ok(cityTotals([a, { ...b, source: 2 }]).conflicts.has(a.id));
+  assert.ok(
+    cityTotals([a, b].map((x) => ({ ...x, id: "G Mounted:3" }))).conflicts.size,
+  );
+  assert.equal(cityTotals([{ ...a, id: "" }]).totals.size, 0);
+});
+test("Stadsvy – nivåer hålls isär och blank bild ger inga kort", () => {
+  assert.ok(similar("9-" + "a".repeat(108), "9-" + "a".repeat(108)));
+  assert.ok(!similar("9-" + "a".repeat(108), "5-" + "a".repeat(108)));
+  assert.deepEqual(
+    cityCards({
+      width: 672,
+      height: 250,
+      data: new Uint8ClampedArray(672 * 250 * 4),
+    }),
+    [],
+  );
+});

@@ -70,3 +70,17 @@ Vid import av Best Troops sparas en liten JPEG per identifierad trupp i samma
 lokala lager som antalet. Porträtten följer med i JSON-säkerhetskopior men
 inte i inställningslänkar. Äldre saldon och Start march använder typikoner
 tills en bild från Best Troops har importerats.
+
+### Troops in the City (beta)
+
+Importera en fyrkolumnsbild med hela truppkort. Granska alla antal och namn.
+Siffermallar och färgmönster används lokalt. Det första urvalet av mallar
+täcker nivåmärken III–VI och IX i de två exempelvyerna. Andra nivåer,
+beskärningar och skalor kan ge missade eller feltolkade kort.
+
+Välj trupp för okända porträtt. Sparade val följer med i den lokala
+säkerhetskopian. Kontrollera föreslagna kopplingar även vid nästa import.
+Kort utan val eller antal hoppas över. Spara ersätter bara granskade saldon.
+Flera kort av samma Merc på en bild summeras. Vid överlapp mellan bilder,
+välj bort dubbletter och ange vid behov det sammanlagda antalet på ett kort.
+Endast trupper som syns i staden kan läsas. Kontrollera saldot om en marsch är ute.
