@@ -45,7 +45,7 @@ I PowerShell kan du skriva npm.cmd. Öppna http://localhost:8080 och välj Testa
 - Styrka per poäng är en girig uppskattning per grupp. Den tar inte hänsyn till motståndarens bonusar eller slagordning och garanterar inget optimum.
 - En prioriterad grupp fylls först. Resten delar återstående kapacitet med hänsyn till begränsat lager. Heltalsavrundning kan lämna utrymme. Risk gäller den andel av känt lager som får skickas.
 - OCR använder engelska Best Troops. Kontrollera importerade saldon. Start march kräver manuell koppling av porträtt i v2. Classic finns på /classic.html.
-- Vid första laddning på samma origin kopieras v1-lager, egna styrkor och resursgränser när de finns. v2 har en separat nyckel marchbook.v2. Ändringar i v1 och v2 synkas inte. Byt inte mellan localhost och 127.0.0.1 om du vill läsa samma data.
+- Vid första laddning på samma origin kopieras v1-lager, egna styrkor och resursgränser när de finns. Antal som 1.234, 1,234 och 12k tolkas. Oklara värden, till exempel 12,5, hoppas över och listas i appen medan resten importeras. v2 har en separat nyckel marchbook.v2. Ändringar i v1 och v2 synkas inte. Byt inte mellan localhost och 127.0.0.1 om du vill läsa samma data.
 
 ## Azure App Service
 

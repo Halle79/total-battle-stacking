@@ -20,8 +20,10 @@ import {
   initial,
   planMarch,
   schema,
+  catalog,
 } from "./domain.ts";
-import { repository } from "./storage.ts";
+import { repository, type Skipped } from "./storage.ts";
+import { unitName } from "./unitNames.ts";
 import { Language, useText, Amount, fmt } from "./ui.tsx";
 import { Inventory } from "./Inventory.tsx";
 import { Planner } from "./Planner.tsx";
@@ -71,13 +73,16 @@ function Shell({ switchLang }: { switchLang: () => void }) {
     [sample, setSample] = useState(example);
   const [error, warn] = useState(""),
     [shared, invite] = useState(linkPlan);
-  const [saved, setSaved] = useState(() => {
+  const [loaded] = useState(() => {
+    const skipped: Skipped[] = [];
     try {
-      return repository.load();
+      return { book: repository.load(skipped), skipped };
     } catch {
-      return null;
+      return { book: null, skipped: [] };
     }
   });
+  const [saved, setSaved] = useState(loaded.book);
+  const [skipped, setSkipped] = useState(loaded.skipped);
   useEffect(() => {
     document.documentElement.lang = t("en", "sv");
   }, [t]);
@@ -119,6 +124,14 @@ function Shell({ switchLang }: { switchLang: () => void }) {
   const [name, setName] = useState(""),
     [report, setReport] = useState({ sent: 0, loss: 0, damage: 0 });
   const p = book.plan;
+  const skippedName = ({ field, id }: Skipped) => {
+    if (field === "cap") return id;
+    if (field === "reserve") return t("Other ", "Övrig ") + id;
+    const u = catalog.find((u) => u.id === id)!;
+    return (
+      u.tier + " " + unitName(u) + (field === "strength" ? " Strength" : "")
+    );
+  };
   const backup = () => {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(
@@ -192,6 +205,24 @@ function Shell({ switchLang }: { switchLang: () => void }) {
               "Sparade data kunde inte läsas. Återställ en säkerhetskopia före ändringar.",
             )}
           </p>
+        )}
+        {!demo && skipped.length > 0 && (
+          <div className="alert" role="status">
+            {t(
+              "Your army was imported from version 1, but these values could not be read. Enter them again:",
+              "Armén importerades från version 1, men de här värdena kunde inte läsas. Ange dem igen:",
+            )}
+            <ul>
+              {skipped.map((s) => (
+                <li key={s.field + s.id}>
+                  {skippedName(s)}: “{s.text}”
+                </li>
+              ))}
+            </ul>
+            <button onClick={() => setSkipped([])}>
+              {t("Dismiss", "Avvisa")}
+            </button>
+          </div>
         )}
         {shared && (
           <div className="panel">
