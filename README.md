@@ -40,8 +40,8 @@ I PowerShell kan du skriva npm.cmd. Öppna http://localhost:8080 och välj Testa
 
 ## Regler och begränsningar
 
-- Balanserad utgår från lägsta valda nivå i varje grupp. Antalet avrundas nedåt från samma Strength-mål. Binärsökning väljer största basantal som ryms. Nivåer utan disponibla trupper hoppas över före fördelning.
-- Skydda högre nivåer kräver egna faktiska HP per enhet inklusive bonusar. Varje nästa rad får högst föregående HP dividerat med 1 + marginalen. Vid lika nivå sorteras raderna efter Strength. Detta är en modell, inte en garanti för förlustordningen.
+- Lika starka stackar ger alla valda trupper i samma resurs samma totala Strength, oavsett trupptyp och nivå. Räcker lagret inte till skickas allt som finns och de andra delar på platsen.
+- Skydda högre nivåer ger lägre nivåer mer HP. Varje nivå får högst föregående nivås HP dividerat med 1 + marginalen. Grundvärden för HP finns inbyggda (3 × Strength, 6 × för belägringsvapen, enligt totalbattlewiki.com). Egna HP inklusive bonusar går före. Detta är en modell, inte en garanti för förlustordningen.
 - Styrka per poäng är en girig uppskattning per grupp. Den tar inte hänsyn till motståndarens bonusar eller slagordning och garanterar inget optimum.
 - En prioriterad grupp fylls först. Resten delar återstående kapacitet med hänsyn till begränsat lager. Heltalsavrundning kan lämna utrymme. Risk gäller den andel av känt lager som får skickas.
 - OCR använder engelska Best Troops. Kontrollera importerade saldon. Start march kräver manuell koppling av porträtt i v2. Classic finns på /classic.html.

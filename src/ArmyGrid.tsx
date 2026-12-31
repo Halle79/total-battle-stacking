@@ -50,7 +50,11 @@ function Card({
                 label={name + " " + key}
                 value={
                   book[key][u.id] ??
-                  (key === "strength" ? u.strength : undefined)
+                  (key === "strength"
+                    ? u.strength
+                    : key === "hp"
+                      ? u.hp
+                      : undefined)
                 }
                 onChange={(v) => update(key, u.id, v)}
               />

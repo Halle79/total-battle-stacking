@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { planMarch, example, catalog, schema } from "../src/domain.ts";
-test("v1: samma G3–G6 vid 25 000 Leadership", () => {
+test("Exempel: G3–G6 vid 25 000 Leadership", () => {
   const a = planMarch(example())[0];
-  assert.equal(a.used, 24998);
+  assert.equal(a.used, 25000);
   assert.deepEqual(
     a.rows.filter((r) => r.group === "G Mounted").map((r) => r.qty),
-    [519, 940, 1703, 3087],
+    [519, 939, 1701, 3083],
   );
 });
 test("gränser för alla resurser och strategier", () => {
@@ -38,7 +38,8 @@ test("gränser för alla resurser och strategier", () => {
 test("saknade värden, noll och prioritet", () => {
   const b = example();
   b.plan.strategy = "protect";
-  assert.equal(planMarch(b)[0].used, 0);
+  assert.deepEqual(b.hp, {});
+  assert.ok(planMarch(b)[0].used > 24900);
   b.plan.strategy = "balanced";
   b.plan.priority = "G Mounted";
   b.plan.caps[0] = 10000;
@@ -264,7 +265,105 @@ test("Alla truppslag och strategier ignorerar saknade saldon före kapacitetsfö
 });
 
 import { topTiers, sortRows, initial } from "../src/domain.ts";
-test("Marsch – 46 073 enheter, 67 802 Leadership oavsett visningsordning", () => {
+// Alla stackar som lagret räcker till skiljer sig med högst en soldat från målet.
+function equalStacks({ rows }) {
+  const full = rows.filter((r) => !r.short);
+  const slack = Math.max(...full.map((r) => r.power));
+  const sizes = full.map((r) => r.qty * r.power);
+  assert.ok(Math.max(...sizes) - Math.min(...sizes) <= 2 * slack);
+  for (const r of rows.filter((r) => r.short)) {
+    assert.equal(r.qty, r.max);
+    assert.ok(r.qty * r.power <= Math.max(...sizes));
+  }
+}
+function march(stock, cap, strategy = "balanced") {
+  const b = initial();
+  b.plan.strategy = strategy;
+  b.plan.caps[0] = cap;
+  for (const [tier, n] of Object.entries(stock)) {
+    const u = catalog.find(
+      (u) =>
+        u.level === +tier.slice(-1) &&
+        u.group === { R: "G Mounted", A: "G Archers", E: "E Siege" }[tier[0]],
+    );
+    b.stock[u.id] = n;
+  }
+  b.plan.selected = Object.keys(b.stock);
+  return b;
+}
+test("En nästan tom nivå krymper inte de andra stackarna", () => {
+  const stock = { A3: 100, A4: 20000, A5: 20000, A6: 20000 };
+  for (const strategy of ["balanced", "protect"]) {
+    const a = planMarch(march(stock, 25000, strategy))[0];
+    assert.ok(a.used > 24990, strategy + " " + a.used);
+    assert.equal(a.rows.at(-1).qty, 100);
+    assert.equal(a.rows.at(-1).short, true);
+    assert.ok(a.rows.slice(0, 3).every((r) => !r.short && r.qty > 1000));
+  }
+  equalStacks(planMarch(march(stock, 25000))[0]);
+});
+test("Lika starka stackar över trupptyper med litet lager av G3", () => {
+  const b = march(
+    { R3: 418, R4: 6622, A3: 1996, A4: 8473, A5: 9795, A6: 10064, E5: 1872 },
+    71120,
+  );
+  for (const strategy of ["balanced", "protect"]) {
+    b.plan.strategy = strategy;
+    const a = planMarch(b)[0];
+    assert.ok(a.used > 25000 && a.used <= 71120);
+    assert.ok(a.rows.every((r) => r.qty > 0));
+  }
+  b.plan.strategy = "balanced";
+  const tight = { ...b, plan: { ...b.plan, caps: [30000, 0, 0] } };
+  assert.equal(planMarch(tight)[0].used, 30000);
+  equalStacks(planMarch(tight)[0]);
+});
+test("Hela lagret skickas när det får plats", () => {
+  const a = planMarch(march({ A3: 10, R5: 20 }, 1000))[0];
+  assert.deepEqual(a.rows.map((r) => r.qty).sort(), [10, 20]);
+});
+test("Skydd: högre nivåer har lägre HP även mellan trupptyper", () => {
+  const stock = { R4: 20000, R5: 20000, A4: 20000, A5: 20000, A6: 20000 };
+  const { rows } = planMarch(march(stock, 40000, "protect"))[0];
+  for (const high of rows)
+    for (const low of rows.filter((r) => r.level < high.level))
+      assert.ok(low.qty * low.health >= high.qty * high.health * 1.01);
+});
+test("Grundvärden för HP följer spelets trupptabeller", () => {
+  const hp = (group, name, level) =>
+    catalog.find(
+      (u) => u.group === group && u.name === name && u.level === level,
+    ).hp;
+  assert.equal(hp("G Archers", "Archers", 5), 1560);
+  assert.equal(hp("G Mounted", "Mounted", 6), 5700);
+  assert.equal(hp("G Flying", "Flying", 6), 57000);
+  assert.equal(hp("S Scout", "Spy", 5), 780);
+  assert.equal(hp("E Siege", "Josephine", 9), 165300);
+  assert.equal(hp("M Beast", "Battle Boar", 3), 11700);
+  assert.equal(hp("A Mercs", "Trebuchet", 6), 57000);
+  assert.equal(hp("A Mercs", "Ariel", 9), 330000);
+  assert.equal(hp("A Mercs", "Wyvern", 9), 2070000);
+});
+test("Monster och legosoldater kan hållas under truppstackarnas HP", () => {
+  const b = example();
+  b.plan.caps = [25000, 17081, 35000];
+  for (const u of catalog.filter((u) => u.pool && u.level === 5)) {
+    b.stock[u.id] = 5000;
+    b.plan.selected.push(u.id);
+  }
+  const before = planMarch(b);
+  b.plan.shield = true;
+  const after = planMarch(schema.parse(b));
+  assert.deepEqual(after[0], before[0]);
+  const front = Math.min(...after[0].rows.map((r) => r.qty * r.health));
+  const back = after.slice(1).flatMap((a) => a.rows);
+  assert.ok(back.some((r) => r.qty > 0));
+  assert.ok(back.every((r) => r.qty * r.health <= front));
+  assert.ok(
+    before.slice(1).some((a) => a.rows.some((r) => r.qty * r.health > front)),
+  );
+});
+test("Marsch – hela 67 804 Leadership oavsett visningsordning", () => {
   const b = initial();
   b.plan.caps[0] = 67804;
   const amounts = {
@@ -276,11 +375,8 @@ test("Marsch – 46 073 enheter, 67 802 Leadership oavsett visningsordning", () 
   for (const u of catalog) b.stock[u.id] = amounts[u.group]?.[u.level - 3] || 0;
   b.plan.selected = catalog.map((u) => u.id);
   const a = planMarch(b)[0];
-  assert.equal(a.used, 67802);
-  assert.equal(
-    a.rows.reduce((n, r) => n + r.qty, 0),
-    46073,
-  );
+  assert.equal(a.used, 67804);
+  equalStacks(a);
   const sorted = sortRows(a.rows, true);
   assert.equal(
     sorted.reduce((n, r) => n + r.qty * r.cost, 0),
