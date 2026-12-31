@@ -94,6 +94,95 @@ test("Import av v1 lämnar originalet orört", async () => {
   assert.equal(before, data.get("tbMarch5"));
   assert.deepEqual(repository.load(), b);
 });
+test("Import av v1 tolkar tydliga antal och gissar aldrig", async () => {
+  const { parseCount } = await import("../src/storage.ts");
+  for (const [text, n] of [
+    ["0", 0],
+    ["1234", 1234],
+    ["1 234", 1234],
+    ["1\u00a0234", 1234],
+    ["1.234", 1234],
+    ["1,234", 1234],
+    ["1.234.567", 1234567],
+    ["12k", 12000],
+    ["12 K", 12000],
+    ["1.5k", 1500],
+    ["1,25k", 1250],
+    ["2m", 2000000],
+    ["999999999", 999999999],
+  ])
+    assert.equal(parseCount(text), n, text);
+  for (const text of [
+    "",
+    "?",
+    "k",
+    "-5",
+    "12,5",
+    "1.23",
+    "0.500",
+    "1.234,567",
+    "1.234k",
+    "12kk",
+    "1e3",
+    "1000m",
+    "9999999999",
+  ])
+    assert.equal(parseCount(text), undefined, text);
+});
+test("Import av v1 behåller armén när enstaka värden är oläsbara", async () => {
+  const { repository } = await import("../src/storage.ts");
+  const v1 = {
+    quick: { low: 1, high: 9, reserved: "1 000" },
+    pages: [
+      {
+        caps: ["", "67.804"],
+        groups: {
+          "G Mounted": {
+            items: [
+              { have: "1.234", s: "1 234,5" },
+              { have: "12k", s: "2e9" },
+              { have: "about 40" },
+              { have: "", s: "" },
+              { have: "77" },
+            ],
+          },
+        },
+      },
+      { caps: ["", "20k"], groups: {} },
+      { caps: ["", "full"], groups: {} },
+    ],
+  };
+  const data = new Map([["tbMarch5", JSON.stringify(v1)]]);
+  globalThis.localStorage = {
+    getItem: (k) => data.get(k),
+    setItem: (k, v) => data.set(k, v),
+  };
+  const skipped = [];
+  const b = repository.load(skipped);
+  assert.deepEqual(b.stock, {
+    "G Mounted:0": 1234,
+    "G Mounted:1": 12000,
+    "G Mounted:4": 77,
+  });
+  assert.deepEqual(b.strength, { "G Mounted:0": 1234.5 });
+  assert.deepEqual(b.plan.caps, [67804, 20000, 0]);
+  assert.equal(b.plan.reserve, 1000);
+  assert.deepEqual(b.plan.selected, [
+    "G Mounted:0",
+    "G Mounted:1",
+    "G Mounted:4",
+  ]);
+  assert.deepEqual(skipped, [
+    { field: "strength", id: "G Mounted:1", text: "2e9" },
+    { field: "stock", id: "G Mounted:2", text: "about 40" },
+    { field: "cap", id: "Authority", text: "full" },
+  ]);
+  // När armén har sparats i v2 läses v1 inte igen.
+  repository.save(b);
+  const again = [];
+  assert.deepEqual(repository.load(again), b);
+  assert.deepEqual(again, []);
+});
 test("v1 och v2 använder samma truppkostnader och nivåer", async () => {
   const fs = await import("node:fs");
   const vm = await import("node:vm");
