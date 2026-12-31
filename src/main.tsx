@@ -488,8 +488,8 @@ function Shell({ switchLang }: { switchLang: () => void }) {
               [
                 t("5. Balance stacks", "5. Balansera stackar"),
                 t(
-                  "7,000 G3 Archers × 160 / 290 gives 3,862 G4 after rounding down. Every stack gets the same Strength across all types and tiers. If one runs out of stock, the others share its points. Click a result to see your math. A priority group gets its share first.",
-                  "7 000 G3 Archers × 160 / 290 ger 3 862 G4 efter avrundning nedåt. Alla stackar får samma Strength oavsett trupptyp och nivå. Tar en trupp slut i lagret delar de andra på platsen. Tryck på resultatet för att se din uträkning. Prioriterad grupp får plats först.",
+                  "7,000 G3 Archers × 160 / 290 gives 3,862 G4 after rounding down. Every stack gets the same Strength across all types and tiers. The weakest tier always has the most troops. If Leadership troops run short, all stacks shrink together. Click a result to see your math. A priority group gets its share first.",
+                  "7 000 G3 Archers × 160 / 290 ger 3 862 G4 efter avrundning nedåt. Alla stackar får samma Strength oavsett trupptyp och nivå. Den svagaste nivån har alltid flest trupper. Räcker lagret inte minskar alla Leadership-stackar tillsammans. Tryck på resultatet för att se din uträkning. Prioriterad grupp får plats först.",
                 ),
               ],
               [

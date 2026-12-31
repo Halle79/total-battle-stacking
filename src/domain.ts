@@ -129,6 +129,8 @@ export type Row = Unit & {
   qty: number;
   // Lagret tar slut innan stacken når samma mål som de andra.
   short: boolean;
+  // Antal för full Leadership om lagret räckte. Saknas för övriga resurser.
+  ideal?: number;
 };
 export type Allocation = { rows: Row[]; used: number };
 
@@ -148,12 +150,15 @@ function fillByPower(rows: Row[], budget: number): Allocation {
 // Ett gemensamt mål för alla stackar i samma resurs, oavsett trupptyp och nivå.
 // Balanserat: lika mycket Strength per stack. Skydd: lägre nivåer får mer HP,
 // eftersom fienden slår mot stacken med mest HP först.
-// En stack som lagret inte räcker till skickas hel, och resten delar på platsen.
+// strict: förhållandet mellan nivåerna är låst, så den svagaste nivån är alltid flest.
+// Lagret av den knappaste truppen begränsar då alla. Används för Leadership.
+// Annars skickas en för liten stack hel och resten delar på platsen.
 function fillEvenly(
   rows: Row[],
   budget: number,
   p: Config,
   maxHealth: number,
+  strict: boolean,
 ): Allocation {
   const protect = p.strategy === "protect";
   const value = (r: Row) => (protect ? r.health : r.power);
@@ -171,7 +176,7 @@ function fillEvenly(
       const wanted = Math.floor(
         Math.min(limit / value(r), maxHealth / r.health) + 1e-9,
       );
-      const short = wanted >= r.max;
+      const short = strict ? wanted > r.max : wanted >= r.max;
       const qty = short ? r.max : wanted;
       // En stack som lagret begränsar får inte krympa nivåerna ovanför.
       if (protect && !short) next = Math.min(next, qty * r.health);
@@ -187,7 +192,9 @@ function fillEvenly(
     );
   while (lo < hi) {
     const mid = lo + Math.ceil((hi - lo) / 2);
-    if (cost(fill(mid)) <= budget) lo = mid;
+    const list = fill(mid);
+    if (cost(list) <= budget && !(strict && list.some((r) => r.short)))
+      lo = mid;
     else hi = mid - 1;
   }
   const result = fill(lo);
@@ -260,13 +267,26 @@ export function planMarch(b: Book) {
       );
     } else {
       const ceiling = pool ? shield : Infinity;
-      planned = [first, rest].flatMap((q) =>
-        take(fillEvenly(q, remaining, p, ceiling)),
-      );
+      let open = budget;
+      planned = [first, rest].flatMap((q) => {
+        const list = take(fillEvenly(q, remaining, p, ceiling, pool === 0));
+        if (pool) return list;
+        const goal = fillEvenly(
+          q.map((r) => ({ ...r, max: budget + 1 })),
+          open,
+          p,
+          ceiling,
+          true,
+        );
+        open -= goal.used;
+        return list.map((r) => ({
+          ...r,
+          ideal: goal.rows.find((g) => g.id === r.id)!.qty,
+        }));
+      });
     }
     if (pool === 0 && p.shield && p.strategy !== "power") {
-      const full = planned.filter((r) => r.qty && !r.short);
-      const front = full.length ? full : planned.filter((r) => r.qty);
+      const front = planned.filter((r) => r.qty);
       if (front.length)
         shield = Math.min(...front.map((r) => r.qty * r.health));
     }
@@ -280,6 +300,35 @@ export function planMarch(b: Book) {
       ),
     };
   });
+}
+
+// Vilka knappa trupper kan stanna hemma så att resten fyller mer Leadership?
+// Provar att utelämna de knappaste i tur och ordning och tar minsta antal
+// som når nästan lika långt som det bästa försöket.
+export function leaveOut(book: Book) {
+  const now = planMarch(book)[0];
+  if (
+    book.plan.strategy === "power" ||
+    !now.rows.some((r) => (r.ideal ?? 0) > r.max)
+  )
+    return null;
+  const value = (r: Row) =>
+    r.max * (book.plan.strategy === "protect" ? r.health : r.power);
+  const scarce = [...now.rows].sort((a, b) => value(a) - value(b));
+  const tries = scarce.slice(1).map((_, i) => {
+    const drop = scarce.slice(0, i + 1);
+    const selected = book.plan.selected.filter(
+      (id) => !drop.some((r) => r.id === id),
+    );
+    const { used } = planMarch({
+      ...book,
+      plan: { ...book.plan, selected },
+    })[0];
+    return { drop, selected, used };
+  });
+  const best = Math.max(0, ...tries.map((a) => a.used));
+  const pick = tries.find((a) => a.used >= best * 0.98);
+  return pick && pick.used > now.used * 1.02 ? pick : null;
 }
 
 // Utgå från två faktiska lagernivåer, även om en mellannivå saknas.

@@ -10,6 +10,7 @@ import {
   planMarch,
   inStock,
   topTiers,
+  leaveOut,
   sortRows,
   type Config,
   type Book,
@@ -58,6 +59,8 @@ export function Planner({
   const full = even.filter((r) => !r.short),
     short = even.filter((r) => r.short);
   const sizes = full.map(size);
+  const advice = pool === 0 ? leaveOut(book) : null;
+  const lacking = rows.some((r) => (r.ideal ?? 0) > r.max);
   // Egna HP-värden innehåller bonusar. Grundvärden gör det inte.
   const own = rows.filter((r) => book.hp[r.id]).length;
   const mixedHP = protect && own > 0 && own < rows.length;
@@ -475,6 +478,36 @@ export function Planner({
                   )}
             </p>
           )}
+          {lacking && (
+            <div className="alert">
+              <p>
+                {t(
+                  "Your stock limits the march. All stacks shrink together so they stay equally strong. Goal shows what a full march needs.",
+                  "Lagret begränsar marschen. Alla stackar minskar tillsammans för att förbli lika starka. Mål visar vad en full marsch kräver.",
+                )}
+              </p>
+              {advice && (
+                <>
+                  <p>
+                    {t("Leave out ", "Lämna hemma ")}
+                    {advice.drop
+                      .map((r) => r.tier + " " + unitName(r))
+                      .join(", ")}
+                    : {fmt(plan.used)} → <strong>{fmt(advice.used)}</strong>{" "}
+                    Leadership
+                  </p>
+                  <button
+                    onClick={() => {
+                      undo(p.selected);
+                      change({ selected: advice.selected });
+                    }}
+                  >
+                    {t("Leave them out", "Lämna dem hemma")}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
           {mixedHP && (
             <p className="alert">
               {t(
@@ -519,7 +552,14 @@ export function Planner({
                 className={"line " + (focus === r.id ? "chosen" : "")}
               >
                 <UnitLabel unit={r} src={book.portraits[r.id]} />
-                <span>{fmt(book.stock[r.id])}</span>
+                <span>
+                  {fmt(book.stock[r.id])}
+                  {r.ideal !== undefined && r.ideal > r.max && (
+                    <small>
+                      {t("Goal", "Mål")} {fmt(r.ideal)}
+                    </small>
+                  )}
+                </span>
                 <span>{fmt(r.qty * r.cost)}</span>
                 <b>
                   {fmt(r.qty)} <ChevronDown size={13} />
