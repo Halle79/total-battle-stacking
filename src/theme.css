@@ -787,3 +787,8 @@ summary .crest {
     height: 36px;
   }
 }
+.check input {
+  float: left;
+  width: auto;
+  margin: 3px 10px 8px 0;
+}

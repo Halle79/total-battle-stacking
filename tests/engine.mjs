@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { planMarch, example, catalog, schema } from "../src/domain.ts";
-test("v1: samma G3–G6 vid 25 000 Leadership", () => {
+test("Exempel: G3–G6 vid 25 000 Leadership", () => {
   const a = planMarch(example())[0];
-  assert.equal(a.used, 24998);
+  assert.equal(a.used, 25000);
   assert.deepEqual(
     a.rows.filter((r) => r.group === "G Mounted").map((r) => r.qty),
-    [519, 940, 1703, 3087],
+    [519, 939, 1701, 3083],
   );
 });
 test("gränser för alla resurser och strategier", () => {
@@ -38,7 +38,8 @@ test("gränser för alla resurser och strategier", () => {
 test("saknade värden, noll och prioritet", () => {
   const b = example();
   b.plan.strategy = "protect";
-  assert.equal(planMarch(b)[0].used, 0);
+  assert.deepEqual(b.hp, {});
+  assert.ok(planMarch(b)[0].used > 24900);
   b.plan.strategy = "balanced";
   b.plan.priority = "G Mounted";
   b.plan.caps[0] = 10000;
@@ -263,8 +264,123 @@ test("Alla truppslag och strategier ignorerar saknade saldon före kapacitetsfö
   }
 });
 
-import { topTiers, sortRows, initial } from "../src/domain.ts";
-test("Marsch – 46 073 enheter, 67 802 Leadership oavsett visningsordning", () => {
+import { topTiers, sortRows, initial, leaveOut } from "../src/domain.ts";
+// Alla stackar som lagret räcker till skiljer sig med högst en soldat från målet.
+function equalStacks({ rows }) {
+  const full = rows.filter((r) => !r.short);
+  const slack = Math.max(...full.map((r) => r.power));
+  const sizes = full.map((r) => r.qty * r.power);
+  assert.ok(Math.max(...sizes) - Math.min(...sizes) <= 2 * slack);
+  for (const r of rows.filter((r) => r.short)) {
+    assert.equal(r.qty, r.max);
+    assert.ok(r.qty * r.power <= Math.max(...sizes));
+  }
+}
+function march(stock, cap, strategy = "balanced") {
+  const b = initial();
+  b.plan.strategy = strategy;
+  b.plan.caps[0] = cap;
+  for (const [tier, n] of Object.entries(stock)) {
+    const u = catalog.find(
+      (u) =>
+        u.level === +tier.slice(-1) &&
+        u.group === { R: "G Mounted", A: "G Archers", E: "E Siege" }[tier[0]],
+    );
+    b.stock[u.id] = n;
+  }
+  b.plan.selected = Object.keys(b.stock);
+  return b;
+}
+// Svagast nivå ska alltid vara flest inom varje trupptyp.
+function weakestMost(rows) {
+  for (const high of rows)
+    for (const low of rows)
+      if (low.group === high.group && low.level < high.level)
+        assert.ok(
+          low.qty > high.qty,
+          `${low.tier} ${low.qty}, ${high.tier} ${high.qty}`,
+        );
+}
+test("Lika styrka: 10 000 G3 motsvarar 1 702 G6", () => {
+  const all = { A3: 90000, A4: 90000, A5: 90000, A6: 90000 };
+  const { rows, used } = planMarch(march(all, 20200))[0];
+  assert.ok(used >= 20199);
+  weakestMost(rows);
+  const [g6, , , g3] = rows;
+  assert.ok(Math.abs(g3.qty / g6.qty - 940 / 160) < 0.01);
+});
+test("Litet lager av G3 ändrar aldrig förhållandet mellan nivåerna", () => {
+  const stock = {
+    R3: 418,
+    R4: 6622,
+    A3: 1996,
+    A4: 8473,
+    A5: 9795,
+    A6: 10064,
+    E5: 1872,
+  };
+  for (const strategy of ["balanced", "protect"]) {
+    const b = march(stock, 71120, strategy);
+    const a = planMarch(b)[0];
+    weakestMost(a.rows);
+    assert.ok(a.rows.every((r) => r.qty > 0 && r.qty <= r.max));
+    assert.ok(a.rows.some((r) => r.ideal > r.max));
+    // Förslaget ger en större marsch med samma regler.
+    const tip = leaveOut(b);
+    assert.ok(tip.drop.some((r) => r.tier === "G3"));
+    const next = planMarch({
+      ...b,
+      plan: { ...b.plan, selected: tip.selected },
+    })[0];
+    assert.equal(next.used, tip.used);
+    assert.ok(next.used > 5 * a.used);
+    weakestMost(next.rows);
+  }
+  equalStacks(planMarch(march(stock, 71120))[0]);
+  assert.equal(leaveOut(march({ A5: 90000, A6: 90000 }, 5000)), null);
+});
+test("Skydd: högre nivåer har lägre HP även mellan trupptyper", () => {
+  const stock = { R4: 20000, R5: 20000, A4: 20000, A5: 20000, A6: 20000 };
+  const { rows } = planMarch(march(stock, 40000, "protect"))[0];
+  for (const high of rows)
+    for (const low of rows.filter((r) => r.level < high.level))
+      assert.ok(low.qty * low.health >= high.qty * high.health * 1.01);
+});
+test("Grundvärden för HP följer spelets trupptabeller", () => {
+  const hp = (group, name, level) =>
+    catalog.find(
+      (u) => u.group === group && u.name === name && u.level === level,
+    ).hp;
+  assert.equal(hp("G Archers", "Archers", 5), 1560);
+  assert.equal(hp("G Mounted", "Mounted", 6), 5700);
+  assert.equal(hp("G Flying", "Flying", 6), 57000);
+  assert.equal(hp("S Scout", "Spy", 5), 780);
+  assert.equal(hp("E Siege", "Josephine", 9), 165300);
+  assert.equal(hp("M Beast", "Battle Boar", 3), 11700);
+  assert.equal(hp("A Mercs", "Trebuchet", 6), 57000);
+  assert.equal(hp("A Mercs", "Ariel", 9), 330000);
+  assert.equal(hp("A Mercs", "Wyvern", 9), 2070000);
+});
+test("Monster och legosoldater kan hållas under truppstackarnas HP", () => {
+  const b = example();
+  b.plan.caps = [25000, 17081, 35000];
+  for (const u of catalog.filter((u) => u.pool && u.level === 5)) {
+    b.stock[u.id] = 5000;
+    b.plan.selected.push(u.id);
+  }
+  const before = planMarch(b);
+  b.plan.shield = true;
+  const after = planMarch(schema.parse(b));
+  assert.deepEqual(after[0], before[0]);
+  const front = Math.min(...after[0].rows.map((r) => r.qty * r.health));
+  const back = after.slice(1).flatMap((a) => a.rows);
+  assert.ok(back.some((r) => r.qty > 0));
+  assert.ok(back.every((r) => r.qty * r.health <= front));
+  assert.ok(
+    before.slice(1).some((a) => a.rows.some((r) => r.qty * r.health > front)),
+  );
+});
+test("Marsch – knappast lager styr, oavsett visningsordning", () => {
   const b = initial();
   b.plan.caps[0] = 67804;
   const amounts = {
@@ -276,11 +392,9 @@ test("Marsch – 46 073 enheter, 67 802 Leadership oavsett visningsordning", () 
   for (const u of catalog) b.stock[u.id] = amounts[u.group]?.[u.level - 3] || 0;
   b.plan.selected = catalog.map((u) => u.id);
   const a = planMarch(b)[0];
-  assert.equal(a.used, 67802);
-  assert.equal(
-    a.rows.reduce((n, r) => n + r.qty, 0),
-    46073,
-  );
+  assert.equal(a.used, 39089);
+  equalStacks(a);
+  weakestMost(a.rows);
   const sorted = sortRows(a.rows, true);
   assert.equal(
     sorted.reduce((n, r) => n + r.qty * r.cost, 0),

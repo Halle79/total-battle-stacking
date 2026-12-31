@@ -488,15 +488,15 @@ function Shell({ switchLang }: { switchLang: () => void }) {
               [
                 t("5. Balance stacks", "5. Balansera stackar"),
                 t(
-                  "7,000 G3 Archers × 160 / 290 gives 3,862 G4 after rounding down. Click a result to see your math. A priority group gets its share first.",
-                  "7 000 G3 Archers × 160 / 290 ger 3 862 G4 efter avrundning nedåt. Tryck på resultatet för att se din uträkning. Prioriterad grupp får plats först.",
+                  "7,000 G3 Archers × 160 / 290 gives 3,862 G4 after rounding down. Every stack gets the same Strength across all types and tiers. The weakest tier always has the most troops. If Leadership troops run short, all stacks shrink together. Click a result to see your math. A priority group gets its share first.",
+                  "7 000 G3 Archers × 160 / 290 ger 3 862 G4 efter avrundning nedåt. Alla stackar får samma Strength oavsett trupptyp och nivå. Den svagaste nivån har alltid flest trupper. Räcker lagret inte minskar alla Leadership-stackar tillsammans. Tryck på resultatet för att se din uträkning. Prioriterad grupp får plats först.",
                 ),
               ],
               [
                 t("6. Advanced strategies", "6. Avancerade strategier"),
                 t(
-                  "Protection uses HP per soldier including bonuses. With a 1% gap each preceding stack has at least 1% more HP. Strength per point fills efficient units first within each group. Neither predicts enemy targeting or damage.",
-                  "Skydd använder HP per soldat inklusive bonusar. Med 1 % marginal har varje föregående stack minst 1 % mer HP. Styrka per poäng fyller effektiva enheter först inom varje grupp. Inget läge förutsäger fiendens mål eller skada.",
+                  "Protection gives lower tiers more HP so they are hit first. With a 1% gap each tier has at least 1% more HP than the next. Base HP is built in. Enter your own in My army to include bonuses. Strength per point fills efficient units first within each group. Neither predicts enemy targeting or damage.",
+                  "Skydd ger lägre nivåer mer HP så att de tar slagen först. Med 1 % marginal har varje nivå minst 1 % mer HP än nästa. Grundvärden för HP finns inbyggda. Ange egna i Mitt lager för att räkna med bonusar. Styrka per poäng fyller effektiva enheter först inom varje grupp. Inget läge förutsäger fiendens mål eller skada.",
                 ),
               ],
               [

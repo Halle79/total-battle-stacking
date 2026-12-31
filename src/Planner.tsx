@@ -10,6 +10,7 @@ import {
   planMarch,
   inStock,
   topTiers,
+  leaveOut,
   sortRows,
   type Config,
   type Book,
@@ -50,10 +51,22 @@ export function Planner({
     .filter((g) => available.some((u) => u.group === g))
     .sort((a, b) => Number(b.startsWith("G ")) - Number(a.startsWith("G ")));
   const order = Array.from(new Set(rows.map((r) => r.group)));
-  const missingHP = p.strategy === "protect" && rows.some((r) => !r.health);
+  const protect = p.strategy === "protect",
+    unit = protect ? "HP" : "Strength";
+  const size = (r: (typeof rows)[number]) =>
+    r.qty * (protect ? r.health : r.power);
+  const even = p.strategy !== "power" ? rows.filter((r) => r.qty > 0) : [];
+  const full = even.filter((r) => !r.short),
+    short = even.filter((r) => r.short);
+  const sizes = full.map(size);
+  const advice = pool === 0 ? leaveOut(book) : null;
+  const lacking = rows.some((r) => (r.ideal ?? 0) > r.max);
+  // Egna HP-värden innehåller bonusar. Grundvärden gör det inte.
+  const own = rows.filter((r) => book.hp[r.id]).length;
+  const mixedHP = protect && own > 0 && own < rows.length;
 
   const modes = {
-    balanced: t("Balanced", "Balanserad"),
+    balanced: t("Equal stacks", "Lika starka stackar"),
     protect: t("Protect high tiers", "Skydda högre nivåer"),
     power: t("Strength per point", "Styrka per poäng"),
   };
@@ -296,6 +309,34 @@ export function Planner({
             );
           })}
           <label>
+            {t("Strategy", "Strategi")}
+            <select
+              value={p.strategy}
+              onChange={(e) =>
+                change({ strategy: e.target.value as Config["strategy"] })
+              }
+            >
+              {Object.entries(modes).map(([v, n]) => (
+                <option key={v} value={v}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          {pool > 0 && p.strategy !== "power" && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={!!p.shield}
+                onChange={(e) => change({ shield: e.target.checked })}
+              />{" "}
+              {t(
+                "Keep monsters and mercs below the HP of your troop stacks, so troops are hit first. May leave points unused.",
+                "Håll monster och legosoldater under truppstackarnas HP, så att trupperna tar slagen först. Kan lämna poäng oanvända.",
+              )}
+            </label>
+          )}
+          <label>
             {t("Priority", "Prioritet")}
             <select
               value={order.includes(p.priority) ? p.priority : ""}
@@ -311,21 +352,6 @@ export function Planner({
           </label>
           {advanced && (
             <>
-              <label>
-                {t("Strategy", "Strategi")}
-                <select
-                  value={p.strategy}
-                  onChange={(e) =>
-                    change({ strategy: e.target.value as Config["strategy"] })
-                  }
-                >
-                  {Object.entries(modes).map(([v, n]) => (
-                    <option key={v} value={v}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </label>
               {p.strategy === "protect" && (
                 <label>
                   {t("HP gap %", "HP-marginal %")}
@@ -415,19 +441,78 @@ export function Planner({
                 "Välj trupp och nivå för att börja.",
               )}
             </p>
-          ) : missingHP ? (
-            <p className="alert">
-              {t(
-                "Add HP in My Army for all selected units.",
-                "Fyll i HP i Mitt lager för alla valda enheter.",
-              )}
-            </p>
           ) : null}
-          {rows.some((r) => !r.qty) && !!plan.budget && !missingHP && (
+          {rows.some((r) => !r.qty) && !!plan.budget && (
             <p>
               {t(
                 "Some stacks do not fit. Check capacity and selected tiers.",
                 "Alla stackar ryms inte. Kontrollera kapacitet och valda nivåer.",
+              )}
+            </p>
+          )}
+          {full.length > 0 && (
+            <p>
+              {protect
+                ? t("HP per stack", "HP per stack")
+                : t("Strength per stack", "Strength per stack")}
+              :{" "}
+              <strong>
+                {fmt(Math.min(...sizes))}
+                {Math.max(...sizes) > Math.min(...sizes) &&
+                  "–" + fmt(Math.max(...sizes))}
+              </strong>
+            </p>
+          )}
+          {short.length > 0 && (
+            <p>
+              {full.length
+                ? t(
+                    "Smaller because stock runs out: ",
+                    "Mindre för att lagret tar slut: ",
+                  ) +
+                  short.map((r) => r.tier + " " + unitName(r)).join(", ") +
+                  "."
+                : t(
+                    "All available stock fits, so everything is sent.",
+                    "Allt tillgängligt lager får plats, så allt skickas.",
+                  )}
+            </p>
+          )}
+          {lacking && (
+            <div className="alert">
+              <p>
+                {t(
+                  "Your stock limits the march. All stacks shrink together so they stay equally strong. Goal shows what a full march needs.",
+                  "Lagret begränsar marschen. Alla stackar minskar tillsammans för att förbli lika starka. Mål visar vad en full marsch kräver.",
+                )}
+              </p>
+              {advice && (
+                <>
+                  <p>
+                    {t("Leave out ", "Lämna hemma ")}
+                    {advice.drop
+                      .map((r) => r.tier + " " + unitName(r))
+                      .join(", ")}
+                    : {fmt(plan.used)} → <strong>{fmt(advice.used)}</strong>{" "}
+                    Leadership
+                  </p>
+                  <button
+                    onClick={() => {
+                      undo(p.selected);
+                      change({ selected: advice.selected });
+                    }}
+                  >
+                    {t("Leave them out", "Lämna dem hemma")}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+          {mixedHP && (
+            <p className="alert">
+              {t(
+                "Some units use HP you entered and others use base HP. Enter HP for all of them, or clear yours, to compare fairly.",
+                "Vissa trupper har HP som du angett och andra har grundvärden. Fyll i alla, eller rensa dina, för en rättvis jämförelse.",
               )}
             </p>
           )}
@@ -467,7 +552,14 @@ export function Planner({
                 className={"line " + (focus === r.id ? "chosen" : "")}
               >
                 <UnitLabel unit={r} src={book.portraits[r.id]} />
-                <span>{fmt(book.stock[r.id])}</span>
+                <span>
+                  {fmt(book.stock[r.id])}
+                  {r.ideal !== undefined && r.ideal > r.max && (
+                    <small>
+                      {t("Goal", "Mål")} {fmt(r.ideal)}
+                    </small>
+                  )}
+                </span>
                 <span>{fmt(r.qty * r.cost)}</span>
                 <b>
                   {fmt(r.qty)} <ChevronDown size={13} />
@@ -481,35 +573,29 @@ export function Planner({
                   <p>
                     {p.strategy === "balanced"
                       ? t(
-                          "Each tier aims for the same total Strength within this group.",
-                          "Varje nivå siktar på samma totala Strength inom gruppen.",
+                          "Every stack aims for the same total Strength, whatever its type or tier.",
+                          "Alla stackar siktar på samma totala Strength, oavsett trupptyp och nivå.",
                         )
                       : p.strategy === "protect"
                         ? t(
-                            "Higher rows are capped by the previous stack’s HP. This does not predict actual losses.",
-                            "Högre nivåer begränsas av föregående stacks HP. Faktiska förluster kan skilja sig.",
+                            "Lower tiers get more HP so they are hit first. This does not predict actual losses.",
+                            "Lägre nivåer får mer HP så att de tar slagen först. Faktiska förluster kan skilja sig.",
                           )
                         : t(
                             "Higher Strength per point is filled first within each group. Not a damage forecast.",
                             "Högst Strength per poäng fylls först inom varje grupp. Skada beräknas inte.",
                           )}
                   </p>
-                  {p.strategy === "balanced" &&
-                    (() => {
-                      const base = [...rows]
-                        .filter((r) => r.group === chosen.group)
-                        .sort(
-                          (a, b) => a.level - b.level || a.power - b.power,
-                        )[0];
-                      if (!base.qty) return null;
-                      return (
-                        <p>
-                          {fmt(base.qty)} × {fmt(base.power)} ÷{" "}
-                          {fmt(chosen.power)} ≈ {fmt(chosen.qty)} ·{" "}
-                          {t("rounded down", "avrundat nedåt")}
-                        </p>
-                      );
-                    })()}
+                  {p.strategy !== "power" && (
+                    <p>
+                      {fmt(chosen.qty)} ×{" "}
+                      {fmt(protect ? chosen.health : chosen.power)} ={" "}
+                      {fmt(size(chosen))} {unit}
+                      {chosen.short &&
+                        " · " +
+                          t("all available stock", "allt tillgängligt lager")}
+                    </p>
+                  )}
                   <b>
                     {fmt(chosen.qty)} × {chosen.cost} ={" "}
                     {fmt(chosen.qty * chosen.cost)} {plan.label}
